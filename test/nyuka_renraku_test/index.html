@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#26324a">
+<title>入荷連絡(テスト)</title>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json">
+<style>
+@font-face{font-family:Dela;src:url(font/dela-subset.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--c:#26324a;--ink:#16181d}
+html{background:var(--c)}
+body{margin:0;color:var(--ink);font:16px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#bg,#bg i{position:fixed;inset:0;z-index:-1}#bg{background:var(--c);overflow:hidden}
+#app{height:100dvh;min-height:600px;display:grid;grid-template-rows:minmax(0,1fr) auto}
+
+/* 上: 行き先と箱 */
+#stage{container-type:size;position:relative;color:#fff;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#stage:active{cursor:grabbing}
+header{position:absolute;inset:0 0 auto;padding:calc(12px + env(safe-area-inset-top)) 20px 0;display:flex;justify-content:space-between;font-weight:700}
+header h1{font-size:16px;margin:0}
+#name{position:absolute;left:18px;right:18px;top:calc(40px + env(safe-area-inset-top));margin:0;font:400 min(calc((100cqw - 36px)/var(--n)),25cqh,150px)/1.15 Dela,system-ui,sans-serif;white-space:nowrap}
+#name span{display:inline-block}
+#scene{--s:min(42cqw,41cqh,300px);position:absolute;left:50%;bottom:calc(9cqh + var(--s)*.17);width:var(--s);height:calc(var(--s)*.8);margin-left:calc(var(--s)/-2);perspective:calc(var(--s)*5)}
+#shadow{position:absolute;left:-22%;right:-22%;bottom:-20%;height:34%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent)}
+#box,#box>div{position:absolute;inset:0;transform-style:preserve-3d}
+#box>div{backface-visibility:hidden;overflow:hidden}
+.f,.b{background:#cf9f66}.l,.r{background:#ad7f4b}
+.f{transform:translateZ(calc(var(--s)/2))}
+.b{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
+.l{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}
+.r{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}
+#box>.t{height:var(--s);inset:auto 0 auto;top:calc(var(--s)*-.1);background:linear-gradient(#a97b46,#a97b46) 0 50%/100% 1.5px no-repeat #e3b981;transform:rotateX(90deg) translateZ(calc(var(--s)*.4))}
+.t::after,.f::after,.b::after{content:"";position:absolute;background:rgba(255,240,205,.55)}
+.t::after{left:0;right:0;top:42%;height:16%}
+.l::after,.r::after{content:"";position:absolute;left:42%;width:16%;top:0;height:20%;background:rgba(255,232,190,.4)}
+.l svg,.r svg{position:absolute;right:10%;bottom:12%;width:30%;fill:none;stroke:#5f3f1c;stroke-width:3.4;stroke-linejoin:round}
+#label{position:absolute;left:12%;right:12%;top:16%;bottom:14%;background:#fff;color:var(--ink);border-radius:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4%;box-shadow:0 1px 2px rgba(60,30,0,.4)}
+#label .ic{height:52%;aspect-ratio:1;background:var(--lc,#26324a)}
+#label b{font-size:calc(var(--s)*.082);line-height:1.3;white-space:nowrap}
+.ic{display:block;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+
+/* 下: 選んで送る */
+#panel{background:#fff;border-radius:26px 26px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+#picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border:0;margin:0;padding:0}
+#picks button{min-height:78px;padding:10px 2px 8px;border-radius:14px;background:#eceef2;font-weight:700;font-size:14px;line-height:1.3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform .12s}
+#picks button:active{transform:scale(.94)}
+#picks .ic{width:28px;height:28px;background:var(--dc)}
+#picks button:last-child{grid-column:span 2}
+#picks [aria-pressed=true]{background:var(--dc);color:#fff}
+#picks [aria-pressed=true] .ic{background:#fff}
+#info{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:4px 4px 2px;font-size:14px}
+#peek{min-height:44px;padding:0 4px;font-weight:700;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
+#send{width:100%;min-height:62px;border-radius:18px;background:var(--c);color:#fff;font-weight:700;font-size:19px;transition:transform .12s}
+#send:active{transform:scale(.98)}
+#send:disabled{background:#d9dce2;color:#565c68;cursor:default;transform:none}
+
+dialog{border:0;padding:24px 22px calc(22px + env(safe-area-inset-bottom));width:100%;max-width:560px;margin:auto auto 0;border-radius:26px 26px 0 0;color:var(--ink)}
+dialog::backdrop{background:rgba(10,14,24,.55)}
+dialog[open]{animation:up .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(100%)}}
+dl{margin:0 0 20px;display:grid;grid-template-columns:auto 1fr;gap:10px 16px}
+dt{font-weight:700}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+#close{width:100%;min-height:54px;border-radius:16px;background:#eceef2;font-weight:700}
+
+@media(min-width:860px){
+ #app{grid-template:1fr/minmax(0,1fr) 440px}
+ #panel{margin:20px 20px 20px 0;border-radius:26px;padding:28px;display:flex;flex-direction:column;justify-content:center}
+ #picks button{min-height:104px;font-size:15px}#picks .ic{width:36px;height:36px}
+ header{padding:28px 36px 0}#name{left:34px;top:64px}
+ dialog{margin:auto;border-radius:26px}
+}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}*{transition:none!important}}
+</style></head><body>
+<div id="bg"></div>
+<div id="app">
+<section id="stage">
+ <header><h1>入荷連絡</h1><span>テスト版（宛先は仮）</span></header>
+ <p id="name" aria-live="polite" style="--n:4">どこへ？</p>
+ <div id="scene" aria-hidden="true"><div id="shadow"></div>
+  <div id="box">
+   <div class="b"></div>
+   <div class="l"><svg viewBox="0 0 60 56"><path d="M16 42V22H8L20 6l12 16h-8v20zM40 42V22h-8M36 14l6-8 12 16h-8v20h-6M4 51h52"/></svg></div>
+   <div class="r"><svg viewBox="0 0 60 56"><path d="M16 42V22H8L20 6l12 16h-8v20zM40 42V22h-8M36 14l6-8 12 16h-8v20h-6M4 51h52"/></svg></div>
+   <div class="t"></div>
+   <div class="f"><div id="label"><span class="ic" style="--m:url(icons/procurement.png)"></span><b>行き先なし</b></div></div>
+  </div></div>
+</section>
+<main id="panel">
+ <div id="picks" role="group" aria-label="連絡する部署"></div>
+ <div id="info"><span id="status" role="status">連絡する部署を選んでください</span><button id="peek" hidden>文面を見る</button></div>
+ <button id="send" disabled>メールを作る</button>
+</main>
+</div>
+<dialog id="dlg" aria-label="メールの文面"><dl><dt>宛先</dt><dd id="dTo"></dd><dt>CC</dt><dd id="dCc"></dd><dt>件名</dt><dd id="dSub"></dd><dt>本文</dt><dd id="dBody"></dd></dl><button id="close">閉じる</button></dialog>
+<script>
+// テスト用の仮アドレス。公開リポジトリなので本物は書かない
+const A={bankin:'bankin@example.com',tosou:'tosou@example.com',hinsyou:'hinsyou@example.com',seisan:'seisan@example.com',gyoumu:'gyoumu@example.com'};
+const BODY='購入品が入荷しましたので引き取りをお願いいたします。\n\n※本アドレスは送信専用です。';
+const D=[
+ {id:'bankin',name:'板金',icon:'sheet_metal',color:'#1257d6',to:A.bankin,cc:A.gyoumu},
+ {id:'tosou',name:'塗装',icon:'paint',color:'#b3207c',to:A.tosou,cc:A.gyoumu},
+ {id:'hinsyou',name:'品質保証',icon:'quality_assurance',color:'#0b7a4b',to:A.hinsyou,cc:A.gyoumu},
+ {id:'seisan',name:'生産管理',icon:'production_management',color:'#6a3fc9',to:A.seisan,cc:A.gyoumu},
+ {id:'gyoumu',name:'業務',icon:'procurement',color:'#0a7285',to:A.gyoumu},
+ {id:'all',name:'全体',icon:'team',color:'#cc1f2f',to:Object.values(A).join(',')},
+ {id:'shikomi',name:'仕込み板金',icon:'outsourcing_stock',color:'#b84a00',to:A.gyoumu,subject:'仕込み板金完成・入荷(配信)',body:'ご担当者さま\n\n仕込み板金が完成・入荷しましたので入庫処理をお願いいたします。\n\n※本アドレスは送信専用です。'}
+].map(d=>({cc:'',subject:d.name+'_購入品入荷(配信)',body:BODY,...d}));
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)');
+const stage=$('stage'),box=$('box'),KEY='nyuka_test_last';
+let cur=null,busy=false,pending=null;
+
+/* 箱の動き: ばねで目標の角度・高さへ寄せる */
+const RX=-24,RY=-30,s={rx:RX,ry:RY,y:0,vx:0,vy:0,v:0},g={rx:RX,ry:RY,y:0};let raf=0,last=0;
+function draw(){
+  box.style.transform=`translateY(${s.y}px) rotateX(${s.rx}deg) rotateY(${s.ry}deg)`;
+  const k=Math.max(0,1+s.y/300);$('shadow').style.opacity=Math.min(1,k);$('shadow').style.transform=`scale(${.6+.4*Math.min(1,k)})`;
+  const back=((s.ry%360)+360)%360;if(pending&&back>100&&back<260)putLabel();
+}
+function tick(t){
+  let n=Math.min(8,Math.max(1,Math.round((t-last)/4)));last=t;
+  while(n--){const h=.004,f=(p,v,to,k,c)=>v+((to-p)*k-v*c)*h;
+    s.vx=f(s.rx,s.vx,g.rx,120,15);s.rx+=s.vx*h;
+    s.vy=f(s.ry,s.vy,g.ry,70,12);s.ry+=s.vy*h;
+    s.v=f(s.y,s.v,g.y,130,15);s.y+=s.v*h}
+  const still=Math.abs(g.rx-s.rx)+Math.abs(g.ry-s.ry)+Math.abs(g.y-s.y)<.1&&Math.abs(s.vx)+Math.abs(s.vy)+Math.abs(s.v)<1;
+  if(still){Object.assign(s,g,{vx:0,vy:0,v:0});if(pending)putLabel()}
+  draw();raf=still?0:requestAnimationFrame(tick);
+}
+function go(){if(calm.matches){Object.assign(s,g);if(pending)putLabel();draw();return}if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
+function putLabel(){const d=pending;pending=null;const l=$('label');l.style.setProperty('--lc',d.color);l.firstElementChild.style.setProperty('--m',`url(icons/${d.icon}.png)`);l.lastElementChild.textContent=d.name+' 行'}
+
+/* 部署を選ぶ */
+function lastText(d){try{const t=(JSON.parse(localStorage.getItem(KEY))||{})[d.id];if(!t)return'';const x=new Date(t);return x.toDateString()===new Date().toDateString()?`今日 ${x.getHours()}:${String(x.getMinutes()).padStart(2,'0')} に下書きを開きました`:''}catch(e){return''}}
+function paint(color,el){
+  const bg=$('bg'),done=()=>{document.documentElement.style.setProperty('--c',color);document.querySelector('meta[name=theme-color]').content=color};
+  if(calm.matches){done();return}
+  const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,w=document.createElement('i');
+  w.style.background=color;bg.append(w);
+  w.animate({clipPath:[`circle(0 at ${x}px ${y}px)`,`circle(${Math.hypot(innerWidth,innerHeight)}px at ${x}px ${y}px)`]},{duration:650,easing:'cubic-bezier(.3,.1,.2,1)'}).onfinish=()=>{done();w.remove()};
+  $('send').style.background=color;
+}
+function pick(d,el){
+  if(busy||cur===d)return;cur=d;
+  for(const b of $('picks').children)b.setAttribute('aria-pressed',b===el);
+  paint(d.color,el);
+  const n=$('name');n.style.setProperty('--n',Math.max(2,d.name.length));n.textContent='';
+  [...d.name].forEach((c,i)=>{const e=document.createElement('span');e.textContent=c;n.append(e);if(!calm.matches)e.animate({transform:['translateY(60%) scaleY(.4)','none'],opacity:[0,1]},{duration:420,delay:i*45,easing:'cubic-bezier(.2,1.5,.4,1)',fill:'backwards'})});
+  $('send').disabled=false;$('send').textContent=d.name+'へのメールを作る';
+  $('status').textContent=lastText(d)||'箱を上にはじいても作れます';$('peek').hidden=false;
+  pending=d;g.ry+=360;go();
+}
+for(const d of D){
+  const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed','false');b.style.setProperty('--dc',d.color);
+  const i=document.createElement('span');i.className='ic';i.style.setProperty('--m',`url(icons/${d.icon}.png)`);b.append(i,d.name);
+  b.onclick=()=>pick(d,b);$('picks').append(b);
+}
+
+/* 箱が飛んでいき、メールの下書きが開く */
+function send(){
+  if(!cur||busy)return;busy=true;const d=cur;
+  if(pending)putLabel();
+  if(navigator.vibrate)navigator.vibrate(20);
+  $('send').textContent='メールを開いています';
+  g.y=-stage.clientHeight*1.4;g.rx=RX-14;go();
+  const wait=calm.matches?0:480,enc=t=>encodeURIComponent(t.replace(/\n/g,'\r\n'));
+  setTimeout(()=>{
+    try{const o=JSON.parse(localStorage.getItem(KEY))||{};o[d.id]=Date.now();localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+    location.href='mailto:'+d.to+'?'+(d.cc?'cc='+encodeURIComponent(d.cc)+'&':'')+'subject='+enc(d.subject)+'&body='+enc(d.body);
+  },wait);
+  setTimeout(()=>{g.y=0;g.rx=RX;go();busy=false;$('send').textContent=d.name+'へのメールを作る';$('status').textContent='下書きを開きました。送信はメールアプリで押してください'},wait+700);
+}
+$('send').onclick=send;
+
+/* 箱をさわる: 横になぞると回り、上にはじくと送る */
+let p=null;
+stage.onpointerdown=e=>{if(busy||e.button)return;stage.setPointerCapture(e.pointerId);p={x:e.clientX,y:e.clientY,ry:g.ry,t:e.timeStamp}};
+stage.onpointermove=e=>{if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;g.ry=p.ry+dx*.7;g.rx=RX-Math.max(-18,Math.min(18,dy*.15));g.y=cur?Math.min(0,dy*.6):0;go()};
+stage.onpointerup=stage.onpointercancel=e=>{if(!p)return;const dy=e.clientY-p.y,dx=e.clientX-p.x,q=p;p=null;g.rx=RX;g.y=0;g.ry=q.ry;
+  if(e.type==='pointerup'&&cur&&dy<-70&&-dy>Math.abs(dx)*1.5)send();else go()};
+
+$('peek').onclick=()=>{$('dTo').textContent=cur.to.replace(/,/g,'\n');$('dCc').textContent=cur.cc||'なし';$('dSub').textContent=cur.subject;$('dBody').textContent=cur.body;$('dlg').showModal()};
+$('close').onclick=()=>$('dlg').close();
+$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+draw();
+</script></body></html>
