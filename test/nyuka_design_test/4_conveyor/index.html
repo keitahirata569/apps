@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../common/icon.png"><link rel="apple-touch-icon" href="../common/icon.png">
+<link rel="stylesheet" href="../common/common.css">
+<meta name="theme-color" content="#ffc61a"><title>入荷連絡 4 ベルトコンベア</title>
+<style>
+html,body{background:#ffc61a}
+body{color:#17140a}
+#app{height:100dvh;min-height:560px;max-width:760px;margin:auto;display:flex;flex-direction:column}
+#floor{flex:1;position:relative;min-height:0;overflow:hidden;user-select:none;-webkit-user-select:none;--bw:30%}
+#belt{position:absolute;top:0;bottom:0;left:35%;width:30%;border:solid #8d9499;border-width:0 7px;background:repeating-linear-gradient(#26282b 0 26px,#1b1c1f 26px 30px);background-position-y:var(--by,0)}
+.lane{position:absolute;width:35%;height:25%;display:flex;align-items:stretch}
+.lane .roll{position:absolute;inset:14% 0;border:solid #8d9499;border-width:6px 0;background:repeating-linear-gradient(90deg,#d4d9dc 0 9px,#8f979c 9px 12px,#575e63 12px 15px)}
+.lane.r .roll{left:-2px}.lane.l .roll{right:-2px}
+.plate{position:absolute;top:22%;bottom:22%;width:84px;background:var(--dc);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 17px/1.2 Biz,sans-serif;border-radius:6px;transition:transform .15s;z-index:1}
+.l .plate{left:8px}.r .plate{right:8px}
+.plate .ic{width:26px;height:26px}
+.plate small{font:700 12px/1.2 system-ui,sans-serif}
+.lamp{position:absolute;width:14px;height:14px;border-radius:50%;background:#6a5a1e;top:3%}
+.l .lamp{right:6px}.r .lamp{left:6px}
+.on .lamp{background:#ff2d1a;box-shadow:0 0 0 5px #ff2d1a55}
+.on .plate{transform:scale(1.1)}
+#down{left:32%;width:36%;height:19%;bottom:0;top:auto}
+#down .roll{inset:0;border-width:0 6px;background:repeating-linear-gradient(#d4d9dc 0 9px,#8f979c 9px 12px,#575e63 12px 15px)}
+#down .plate{left:14px;right:14px;width:auto;top:auto;bottom:8px;height:74px}
+#down .lamp{right:-20px;top:8px}
+#pack{position:absolute;left:0;top:0;width:var(--p);height:var(--p);touch-action:none;cursor:grab;border-radius:5px;background:linear-gradient(#0000 43%,#f3deb0 43% 57%,#0000 57%),linear-gradient(90deg,#0000 49.6%,#a97b46 49.6% 50.4%,#0000 50.4%),#d9a663;box-shadow:0 7px 0 #a8773f,0 14px 12px #0006;z-index:3;font-weight:700;will-change:transform}
+#pack .lb{position:absolute;right:8%;bottom:6%;width:46%;height:34%;background:#fff;border-radius:2px;display:grid;place-items:center;color:#17140a}
+#pack .lb .ic{height:80%;aspect-ratio:1}
+#pack:active{cursor:grabbing}
+#foot{background:#17140a;color:#fff;padding:4px 16px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;font-size:15px;z-index:4}
+:focus-visible{outline:4px solid #17140a;outline-offset:2px}#foot :focus-visible{outline-color:#fff}
+@media(min-width:700px){.plate{width:130px;font-size:23px}.plate .ic{width:36px;height:36px}#foot{border-radius:14px 14px 0 0}}
+</style></head><body><div id="app">
+<header class="top"><h1>入荷連絡</h1><span>宛先は仮</span><button id="snd"></button></header>
+<div id="floor"><div id="belt"></div><div id="lanes" role="group" aria-label="連絡する部署"></div>
+<div id="pack" aria-hidden="true"><div class="lb"></div></div></div>
+<div id="foot"><span id="status" role="status">箱を部署のレーンへ動かしてください</span><button class="peek" id="peek" hidden>文面を見る</button></div></div>
+<script src="../common/common.js"></script>
+<script>
+const $=i=>document.getElementById(i),floor=$('floor'),pack=$('pack'),by=id=>N.D.find(d=>d.id===id);
+const SIDE=[['bankin','tosou','hinsyou'],['seisan','gyoumu','all']],lanes=[];
+let P=100,x=0,y=0,armed=null,busy=true,hover=null,off=0;
+function make(d,cls,row){const e=document.createElement('div');e.className='lane '+cls;if(row!=null){e.style.top=3+row*26+'%';e.style[cls==='l'?'left':'right']=0}else e.id='down';e.style.setProperty('--dc',d.color);
+  const r=document.createElement('div'),b=document.createElement('button'),s=document.createElement('small'),l=document.createElement('span');r.className='roll';b.className='plate';b.type='button';l.className='lamp';b.append(N.icon(d),d.name,s);e.append(r,l,b);$('lanes').append(e);
+  const L={d,e,s,cls};b.onclick=()=>tap(L);lanes.push(L);stamp(L)}
+function stamp(L){const t=N.last(L.d);L.s.textContent=t?N.hm(t)+' 済':'';L.s.hidden=!t}
+SIDE.forEach((c,i)=>c.forEach((id,r)=>make(by(id),i?'r':'l',r)));make(by('shikomi'),'d');
+const draw=(r=0,s=1)=>pack.style.transform=`translate(${x-P/2}px,${y-P/2}px) rotate(${r}deg) scale(${s})`;
+const home=()=>[floor.clientWidth/2,floor.clientHeight*.4];
+function gate(L){const f=floor.getBoundingClientRect(),r=L.e.getBoundingClientRect(),cx=r.left-f.left+r.width/2,cy=r.top-f.top+r.height/2,W=floor.clientWidth;
+  return L.cls==='l'?{in:[W*.27,cy],out:[-P,cy]}:L.cls==='r'?{in:[W*.73,cy],out:[W+P,cy]}:{in:[cx,cy-r.height*.25],out:[cx,floor.clientHeight+P]}}
+let mv=0;
+function move(to,ms,belt,ease=t=>1-(1-t)**3){const id=++mv,x0=x,y0=y,o0=off;if(N.calm)ms=1;return new Promise(ok=>{const t0=performance.now();(function f(t){if(id!==mv)return ok(false);const k=Math.max(0,Math.min(1,(t-t0)/ms)),e=ease(k);x=x0+(to[0]-x0)*e;y=y0+(to[1]-y0)*e;draw();if(belt){off=o0+y-y0;$('belt').style.setProperty('--by',off+'px')}k<1?requestAnimationFrame(f):ok(true)})(t0)})}
+function light(L){hover=L;for(const l of lanes)l.e.classList.toggle('on',l===L)}
+function label(d){const l=pack.firstElementChild;l.textContent='';if(d){const i=N.icon(d);i.style.color=d.color;l.append(i)}}
+async function feed(){busy=true;label(null);const h=home();x=h[0];y=-P;N.snd.roll();await move(h,900,true);busy=false}
+function say(t,d){$('status').textContent=t;$('peek').hidden=!d;if(d)$('peek').onclick=()=>N.peek(d)}
+async function go(L){busy=true;armed=null;light(L);label(L.d);const g=gate(L);N.snd.click();N.buzz(20);say(L.d.name+'へ流しています');
+  await move(g.in,160);N.snd.roll();await move(g.out,430,L.cls==='d',t=>t*t);N.open(L.d);stamp(L);say(N.done,L.d);await N.wait(500);light(null);feed()}
+async function tap(L){if(busy)return;if(armed===L)return go(L);armed=L;light(L);label(L.d);N.snd.click();say(`もう一度押すと${L.d.name}へのメールを作ります`,L.d);const g=gate(L),h=home();move([h[0]+(g.in[0]-h[0])*.45,h[1]+(g.in[1]-h[1])*.45],260)}
+/* 箱をつかんで振り分ける。はじいた勢いも見る */
+let p=null;
+function aim(){const W=floor.clientWidth,H=floor.clientHeight;
+  // 左右へ十分に出たらその段、下へ出たら下のレーン
+  if(y>H*.8&&Math.abs(x-W/2)<W*.2)return lanes[6];
+  const s=x<W*.38?0:x>W*.62?1:-1;if(s<0)return null;const f=floor.getBoundingClientRect();
+  return lanes.slice(s*3,s*3+3).sort((a,b)=>{const c=l=>{const r=l.e.getBoundingClientRect();return Math.abs(r.top-f.top+r.height/2-y)};return c(a)-c(b)})[0]}
+pack.onpointerdown=e=>{if(busy||e.button)return;mv++;pack.setPointerCapture(e.pointerId);armed=null;p={dx:x-e.clientX,dy:y-e.clientY,h:[[e.clientX,e.clientY,e.timeStamp]]};N.snd.click()};
+pack.onpointermove=e=>{if(!p)return;p.h.push([e.clientX,e.clientY,e.timeStamp]);if(p.h.length>5)p.h.shift();const o=p.h[0];x=e.clientX+p.dx;y=e.clientY+p.dy;draw(Math.max(-10,Math.min(10,(e.clientX-o[0])*.25)),1.08);const L=aim();if(L!==hover){light(L);label(L&&L.d);say(L?`離すと${L.d.name}へのメールを作ります`:'箱を部署のレーンへ動かしてください');if(L)N.buzz(8)}};
+pack.onpointerup=e=>{if(!p)return;const o=p.h[0],dt=Math.max(16,e.timeStamp-o[2]),vx=(e.clientX-o[0])/dt,vy=(e.clientY-o[1])/dt;p=null;
+  if(!hover&&Math.hypot(vx,vy)>.5){x+=vx*170;y+=vy*170;const L=aim();x-=vx*170;y-=vy*170;if(L)return go(L)}
+  if(hover)go(hover);else{label(null);move(home(),260)}};
+pack.onpointercancel=()=>{p=null;light(null);label(null);say('箱を部署のレーンへ動かしてください');move(home(),260)};
+function size(){P=Math.min(floor.clientWidth*.25,floor.clientHeight*.19,150);floor.style.setProperty('--p',P+'px');if(!busy&&!p){mv++;[x,y]=home();draw()}}
+new ResizeObserver(size).observe(floor);size();feed();
+</script></body></html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../common/icon.png"><link rel="apple-touch-icon" href="../common/icon.png">
+<link rel="stylesheet" href="../common/common.css">
+<meta name="theme-color" content="#173a63"><title>入荷連絡 1 発車案内板</title>
+<style>
+html{background:#173a63}
+body{color:#fff;background:linear-gradient(#214f84,#173a63 30%)}
+#app{min-height:100dvh;max-width:860px;margin:auto;display:flex;flex-direction:column;--w:min(100vw,860px)}
+.fl{position:relative;display:inline-block;width:var(--fw);height:var(--h);perspective:300px;font-family:Biz,sans-serif;font-weight:700;font-size:var(--fs);color:#f6f3e8;flex:none}
+.fl i{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:#131416;font-style:normal;backface-visibility:hidden}
+.fl .t,.fl .ft{top:0;border-radius:4px 4px 0 0;background:#1d1f22;transform-origin:bottom}
+.fl .b,.fl .fb{bottom:0;border-radius:0 0 4px 4px;transform-origin:top}
+.fl b{display:block;font-weight:700;height:var(--h);line-height:var(--h);text-align:center;white-space:nowrap}
+.fl .b b,.fl .fb b{margin-top:calc(var(--h)/-2)}
+.fl::after{content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;background:#000}
+.fl .ft,.fl .fb{visibility:hidden}
+#hero{display:flex;gap:4px;justify-content:center;margin:2px 12px 12px;padding:10px;background:#0a0b0c;border-radius:8px;--fw:calc((min(var(--w),700px) - 60px)/5);--h:calc(var(--fw)*1.22);--fs:calc(var(--fw)*.86)}
+#rows{margin:0 12px;background:#0a0b0c;border-radius:8px;padding:4px;flex:1;display:flex;flex-direction:column}
+#rows button{flex:1;min-height:46px;max-height:76px;width:100%;display:flex;align-items:center;gap:10px;padding:4px 8px 4px 4px;border-radius:5px;text-align:left;border-bottom:1px solid #2b2e33}
+#rows button:last-child{border:0}
+#rows .chip{width:36px;height:36px;border-radius:5px;background:var(--dc);display:grid;place-items:center;flex:none}
+#rows .chip .ic{width:22px;height:22px}
+#rows strong{flex:1;font:700 19px/1.2 Biz,sans-serif;white-space:nowrap}
+#rows .time{display:flex;gap:2px;align-items:center;--fw:19px;--h:30px;--fs:20px}
+#rows .st{display:flex;line-height:1;--fw:62px;--h:30px;--fs:15px}
+#rows .st .fl{color:#ffd23a}
+#rows [aria-pressed=true]{background:#ffd23a;color:#111}
+#rows [aria-pressed=true] .chip{color:#fff}
+#foot{padding:4px 12px calc(14px + env(safe-area-inset-bottom))}
+#info{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;font-size:14px}
+#send{width:100%;min-height:60px;border-radius:8px;background:#ffd23a;color:#111;font-weight:700;font-size:19px}
+#send:disabled{background:#34587f;color:#dfe9f5;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(min-width:700px){#rows strong{font-size:26px}#rows .time{--fw:28px;--h:42px;--fs:28px}#rows .st{--fw:96px;--h:42px;--fs:22px}#rows button{gap:18px}#hero{--fw:110px;--h:126px}}
+</style></head><body><div id="app">
+<header class="top"><h1>入荷連絡</h1><span>宛先は仮</span><button id="snd"></button></header>
+<div id="hero" role="img" aria-label="行き先の表示"></div>
+<div id="rows" role="group" aria-label="連絡する部署"></div>
+<div id="foot"><div id="info"><span id="status" role="status">行き先を選んでください</span><button class="peek" id="peek" hidden>文面を見る</button></div>
+<button id="send" disabled>メールを作る</button></div></div>
+<script src="../common/common.js"></script>
+<script>
+const $=i=>document.getElementById(i),POOL=[...new Set(N.D.map(d=>d.name).join('')+'入荷連絡便発着')];
+// パタパタ1枚分
+class Flap{
+  constructor(v,pool){this.v=v;this.pool=pool;this.run=0;const e=this.el=document.createElement('span');e.className='fl';e.setAttribute('aria-hidden','true');
+    for(const c of['t','b','ft','fb']){const i=document.createElement('i');i.className=c;const b=document.createElement('b');b.textContent=v;i.append(b);e.append(i);this[c]=i}}
+  set(c,v){this[c].firstChild.textContent=v}
+  async step(n){const o=this.v;this.v=n;this.set('t',n);this.set('b',o);this.set('ft',o);this.set('fb',n);
+    this.ft.style.visibility='visible';await this.ft.animate({transform:['rotateX(0)','rotateX(-90deg)']},{duration:38,easing:'ease-in'}).finished;this.ft.style.visibility='';
+    this.fb.style.visibility='visible';await this.fb.animate({transform:['rotateX(90deg)','rotateX(0)']},{duration:38,easing:'ease-out'}).finished;this.fb.style.visibility='';this.set('b',n)}
+  async to(v,steps=4){const r=++this.run;this.goal=v;
+    if(N.calm){this.v=v;for(const c of['t','b'])this.set(c,v);return}
+    if(this.busy)await this.busy;if(r!==this.run)return;
+    if(this.v===v&&steps<6)return;
+    let fin;this.busy=new Promise(f=>fin=f);
+    for(let i=0;i<steps&&r===this.run;i++){await this.step(this.pool[Math.random()*this.pool.length|0]);if(i%2)N.snd.flap()}
+    if(r===this.run)await this.step(v);this.busy=null;fin()}
+}
+const DIG=[...'0123456789'],hero=[...'どこへ？　'].map(c=>new Flap(c,POOL));$('hero').append(...hero.map(f=>f.el));
+let cur=null,busy=false;const rows=new Map();
+const digits=d=>{const t=N.last(d);return t?[...N.hm(t).padStart(5,' ').replace(':','')]:['','','','']};
+for(const d of N.D){
+  const b=document.createElement('button');b.type='button';b.style.setProperty('--dc',d.color);b.setAttribute('aria-pressed','false');
+  const c=document.createElement('span');c.className='chip';c.append(N.icon(d));const s=document.createElement('strong');s.textContent=d.name;
+  const t=document.createElement('span');t.className='time';const dg=digits(d).map(x=>new Flap(x,DIG));t.append(dg[0].el,dg[1].el,':',dg[2].el,dg[3].el);
+  const w=document.createElement('span');w.className='st';const st=new Flap(N.last(d)?'作成済':'',['受付','確認','案内','入荷']);w.append(st.el);
+  b.append(c,s,t,w);b.onclick=()=>pick(d);$('rows').append(b);rows.set(d,{b,dg,st});
+}
+function pick(d){if(busy)return;const old=cur;cur=d;
+  if(old&&old!==d)rows.get(old).st.to(N.last(old)?'作成済':'',2);
+  for(const[k,r]of rows)r.b.setAttribute('aria-pressed',k===d);
+  rows.get(d).st.to('選択中',3);
+  [...d.name.padEnd(5,'　')].forEach((c,i)=>hero[i].to(c,6+i*3));
+  $('hero').setAttribute('aria-label','行き先 '+d.name);$('status').textContent=N.note(d);$('peek').hidden=false;$('send').disabled=false;$('send').textContent=d.name+'へのメールを作る'}
+$('send').onclick=async()=>{if(busy||!cur)return;busy=true;const d=cur,r=rows.get(d);$('send').textContent='メールを開いています';
+  [...N.hm(Date.now()).padStart(5,' ').replace(':','')].forEach((c,i)=>r.dg[i].to(c,4+i*2));r.st.to('作成済',6);N.buzz(20);
+  await N.wait(N.calm?0:900);N.open(d);await N.wait(500);$('send').textContent=d.name+'へのメールを作る';$('status').textContent=N.done;busy=false};
+$('peek').onclick=()=>N.peek(cur);
+</script></body></html>

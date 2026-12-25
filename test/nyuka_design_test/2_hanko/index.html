@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../common/icon.png"><link rel="apple-touch-icon" href="../common/icon.png">
+<link rel="stylesheet" href="../common/common.css">
+<meta name="theme-color" content="#17604f"><title>入荷連絡 2 荷札とハンコ</title>
+<style>
+html{background:#17604f;overflow-x:clip}
+body{color:#fff;background:#17604f;background-image:linear-gradient(#ffffff2e 1px,transparent 1px),linear-gradient(90deg,#ffffff2e 1px,transparent 1px),linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px;overflow-x:clip}
+#app{min-height:100dvh;display:flex;flex-direction:column;max-width:640px;margin:auto}
+.top{width:100%}
+#desk{flex:1;display:grid;place-items:center;padding:0 20px;min-height:360px}
+#tag{position:relative;width:min(100%,400px);height:100%;min-height:350px;max-height:470px;filter:drop-shadow(0 10px 10px rgba(0,0,0,.35));color:#2a2016;transform:rotate(-1.5deg)}
+#paper{position:absolute;inset:0;background:#efd9a7;clip-path:polygon(17% 0,83% 0,100% 13%,100% 100%,0 100%,0 13%);padding:68px 20px 16px;display:flex;flex-direction:column}
+#hole{position:absolute;top:16px;left:50%;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:#17604f;border:11px solid #b8352b;z-index:1}
+#wire{position:absolute;left:50%;top:-54px;width:70px;height:96px;margin-left:-32px;z-index:2;fill:none;stroke:#c9ced2;stroke-width:3;stroke-linecap:round}
+.fd{border-top:2px solid #b8352b;padding:5px 2px;display:flex;gap:14px;align-items:baseline}
+.fd dt{color:#a32b22;font-weight:700;font-size:13px;white-space:nowrap}.fd dd{margin:0;font-family:Dot,monospace;font-size:19px}
+#form{margin:0;flex:1;display:flex;flex-direction:column}
+#form .big{display:block;padding-bottom:10px}
+#to{font:400 min(62px,14.5vw)/1.15 Dot,monospace;min-height:1.15em;white-space:nowrap;margin:0}
+#to span{display:inline-block}
+#seal{position:absolute;right:16px;bottom:16px;width:138px;height:138px;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:#6b4c2a;font-weight:700;font-size:14px;line-height:1.4;z-index:3}
+#seal svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#ring{fill:none;stroke:#6b4c2a;stroke-width:2;stroke-dasharray:5 5}
+#prog{fill:none;stroke:#c8261c;stroke-width:7;stroke-dasharray:1;stroke-dashoffset:1;transform:rotate(-90deg);transform-origin:center}
+#seal.hold #prog{stroke-dashoffset:0;transition:stroke-dashoffset .65s linear}
+#seal:disabled{opacity:.55;cursor:default}
+#ink{color:#c8261c;mix-blend-mode:multiply;filter:url(#rough);pointer-events:none}
+#ink text{fill:currentColor;font-family:Maru,sans-serif;font-weight:700;text-anchor:middle}
+#ink circle,#ink path{fill:none;stroke:currentColor;stroke-width:4}
+#stamp{position:absolute;right:16px;bottom:16px;width:138px;height:138px;border-radius:50%;z-index:4;pointer-events:none;opacity:0;background:radial-gradient(circle at 38% 32%,#6d6d72 0 10%,#38383d 38%,#232327 58%,#0d0d10 60% 64%,#c9a14a 65% 70%,#26262b 71%);box-shadow:0 0 0 1px #000;transform:translate(60px,-150px) scale(1.5)}
+#seal.hold~#stamp{opacity:.93;transform:translate(34px,-104px) scale(1.2);transition:transform .65s ease-out,opacity .25s}
+#pad{padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+#info{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;font-size:14px;padding:0 4px}
+#picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#picks button{min-height:62px;background:#fff;color:#1c2a26;font-weight:700;font-size:14px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#picks button:last-child{grid-column:span 2}
+#picks .ic{width:24px;height:24px;background:var(--dc)}
+#picks [aria-pressed=true]{background:#c8261c;color:#fff}#picks [aria-pressed=true] .ic{background:#fff}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}#seal:focus-visible{outline-color:#c8261c}
+</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 3.9"/><feComposite in="d" operator="in"/></filter></svg><div id="app">
+<header class="top"><h1>入荷連絡</h1><span>宛先は仮</span><button id="snd"></button></header>
+<div id="desk"><div id="tag">
+ <svg id="wire" viewBox="0 0 70 96" aria-hidden="true"><path d="M34 82C22 60 30 40 8 4M36 82C50 62 40 38 60 2"/></svg><div id="hole"></div>
+ <div id="paper"><dl id="form">
+  <div class="fd big"><dt>行き先</dt><dd id="to" aria-live="polite"></dd></div>
+  <div class="fd"><dt>品名</dt><dd id="item"></dd></div>
+  <div class="fd"><dt>用件</dt><dd id="job"></dd></div>
+  <div class="fd"><dt>日付</dt><dd id="day"></dd></div></dl></div>
+ <button id="seal" disabled><svg viewBox="0 0 138 138" aria-hidden="true"><circle id="ring" cx="69" cy="69" r="60"/><circle id="prog" pathLength="1" cx="69" cy="69" r="66"/><g id="ink" hidden></g></svg><span id="hint"></span></button>
+ <div id="stamp"></div>
+</div></div>
+<div id="pad"><div id="info"><span id="status" role="status">行き先を選んでください</span><button class="peek" id="peek" hidden>文面を見る</button></div>
+<div id="picks" role="group" aria-label="連絡する部署"></div></div></div>
+<script src="../common/common.js"></script>
+<script>
+const $=i=>document.getElementById(i);let cur=null,busy=false;
+const now=new Date();$('day').textContent=`${now.getMonth()+1}月${now.getDate()}日`;
+function ink(d,t){const x=new Date(t),g=$('ink'),y=`${String(x.getFullYear()).slice(2)}.${x.getMonth()+1}.${x.getDate()}`;
+  g.innerHTML=`<circle cx="69" cy="69" r="58"/><path d="M13 53H125M13 86H125"/><text x="69" y="44" font-size="27">入荷</text><text x="69" y="78" font-size="25">${y}</text><text x="69" y="107" font-size="${d.name.length>4?15:d.name.length>2?18:23}">${d.name}</text>`;
+  g.setAttribute('transform',`rotate(${-14+Math.random()*16} 69 69)`);g.removeAttribute('hidden');$('hint').hidden=true;$('ring').style.opacity=0}
+function blank(){$('ink').setAttribute('hidden','');$('hint').hidden=false;$('ring').style.opacity=1}
+function type(el,s,step){el.textContent='';[...s].forEach((c,i)=>{const e=document.createElement('span');e.textContent=c;e.style.display='inline-block';el.append(e);if(!N.calm){e.animate({clipPath:['inset(0 100% 0 0)','inset(0 0 0 0)']},{duration:step,delay:i*step,easing:'steps(5)',fill:'backwards'});if(el===$('to'))setTimeout(N.snd.flap,i*step)}})}
+function pick(d,b){if(busy)return;cur=d;for(const x of $('picks').children)x.setAttribute('aria-pressed',x===b);
+  const s=d.id==='shikomi';type($('to'),d.name,90);type($('item'),s?'仕込み板金':'購入品',40);type($('job'),s?'入庫処理':'引き取り',40);
+  $('status').textContent=N.note(d);$('peek').hidden=false;$('seal').disabled=false;$('seal').setAttribute('aria-label',d.name+'へのメールを作る');
+  blank();$('hint').innerHTML='長押しで<br>ハンコ';if(N.last(d))ink(d,N.last(d))}
+for(const d of N.D){const b=document.createElement('button');b.type='button';b.style.setProperty('--dc',d.color);b.setAttribute('aria-pressed','false');b.append(N.icon(d),d.name);b.onclick=()=>pick(d,b);$('picks').append(b)}
+$('hint').innerHTML='ここに<br>ハンコ';
+/* 長押し→押印→指を離したら下書きを開く */
+const seal=$('seal');let timer=0,down=false,pressed=null;
+function slam(){timer=0;const d=cur;busy=true;pressed=d;seal.classList.remove('hold');ink(d,Date.now());N.snd.thud();N.buzz([35,30,20]);
+  if(!N.calm){$('stamp').animate([{opacity:1,transform:'translate(34px,-104px) scale(1.2)'},{opacity:1,transform:'none',offset:.28},{opacity:1,transform:'none',offset:.6},{opacity:0,transform:'translate(50px,-90px) scale(1.9)'}],{duration:430});
+    $('tag').animate({transform:['rotate(-1.5deg)','rotate(-.4deg) translate(3px,7px)','rotate(-2.2deg) translate(-2px,-2px)','rotate(-1.5deg)']},{duration:260,delay:110})}
+  $('status').textContent='押しました。指を離すとメールが開きます';if(!down)finish()}
+async function finish(){const d=pressed;pressed=null;await N.wait(N.calm?0:480);N.open(d);$('status').textContent=N.done;busy=false}
+seal.onpointerdown=e=>{if(busy||!cur||e.button)return;down=true;seal.setPointerCapture(e.pointerId);seal.classList.add('hold');timer=setTimeout(slam,650)};
+seal.onpointerup=seal.onpointercancel=()=>{if(!down)return;down=false;seal.classList.remove('hold');if(timer){clearTimeout(timer);timer=0;$('status').textContent='もう少し長く押してください'}else if(pressed)finish()};
+seal.oncontextmenu=e=>e.preventDefault();
+seal.onclick=e=>{if(e.detail===0&&!busy&&cur&&!down)slam()};
+$('peek').onclick=()=>N.peek(cur);
+</script></body></html>
