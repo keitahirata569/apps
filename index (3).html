@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日常点検 月度承認（試作）</title>
+<style>*{box-sizing:border-box}
+
+body{margin:0;background:#eef3fa}
+a{color:#1d4ed8}a:hover{color:#1e3a8a}
+button,select{font-family:inherit}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+class DCLogic{constructor(p){this.props=p}}
+
+const ROWS=[["999-00001","テスト設備 01","[101]テスト担当 1","001","001","002"],["999-00002","テスト設備 02","[001]テストA 花子","001","001","002"],["999-00003","テスト設備 03","[001]テストA 花子","001","001","002"],["999-00004","テスト設備 04","[102]テスト担当 2","001","001","002"],["999-00005","テスト設備 05","[103]テスト担当 3","001","001","002"],["999-00006","テスト設備 06","[104]テスト担当 4","001","001","002"],["999-00007","テスト設備 07","[105]テスト担当 5","001","001","002"],["999-00008","テスト設備 08","[105]テスト担当 5","001","001","002"],["999-00009","テスト設備 09","[106]テスト担当 6","001","001","002"],["999-00010","テスト設備 10","[107]テスト担当 7","001","001","002"],["999-00011","テスト設備 11","[102]テスト担当 2","001","001","002"],["999-00012","テスト設備 12","[108]テスト担当 8","001","001","002"],["999-00013","テスト設備 13","[109]テスト担当 9","001","001","002"],["999-00014","テスト設備 14","[110]テスト担当 10","003","001","002"],["999-00015","テスト設備 15","[111]テスト担当 11","003","001","002"],["999-00016","テスト設備 16","[112]テスト担当 12","003","001","002"],["999-00017","テスト設備 17","[113]テスト担当 13","003","001","002"],["999-00018","テスト設備 18","[113]テスト担当 13","003","001","002"],["999-00019","テスト設備 19","[111]テスト担当 11","003","001","002"],["999-00020","テスト設備 20","[111]テスト担当 11","003","001","002"],["999-00021","テスト設備 21","[104]テスト担当 4","001","001","002"],["999-00022","テスト設備 22","[105]テスト担当 5","001","001","002"],["999-00023","テスト設備 23","[106]テスト担当 6","001","001","002"],["999-00024","テスト設備 24","[104]テスト担当 4","001","001","002"],["999-00025","テスト設備 25","[112]テスト担当 12","001","001","002"],["999-00026","テスト設備 26","[104]テスト担当 4","001","001","002"],["999-00027","テスト設備 27","[101]テスト担当 1","001","001","002"],["999-00028","テスト設備 28","[001]テストA 花子","001","001","002"],["999-00029","テスト設備 29","[109]テスト担当 9","001","001","002"],["999-00030","テスト設備 30","[106]テスト担当 6","001","001","002"],["999-00031","テスト設備 31","[105]テスト担当 5","001","001","002"],["999-00032","テスト設備 32","[001]テストA 花子","001","001","002"],["999-00033","テスト設備 33","[109]テスト担当 9","001","001","002"],["999-00034","テスト設備 34","[103]テスト担当 3","001","001","002"],["999-00035","テスト設備 35","[107]テスト担当 7","001","001","002"],["999-00036","テスト設備 36","[103]テスト担当 3","001","001","002"],["999-00037","テスト設備 37","[103]テスト担当 3","001","001","002"],["999-00038","テスト設備 38","[104]テスト担当 4","001","001","002"],["999-00039","テスト設備 39","[001]テストA 花子","001","001","002"],["999-00040","テスト設備 40","[101]テスト担当 1","001","001","002"],["999-00041","テスト設備 41","[105]テスト担当 5","001","001","002"],["999-00042","テスト設備 42","[104]テスト担当 4","001","001","002"],["999-00043","テスト設備 43","[105]テスト担当 5","001","001","002"],["999-00044","テスト設備 44","[107]テスト担当 7","001","001","002"],["999-00045","テスト設備 45","[103]テスト担当 3","001","001","002"],["999-00046","テスト設備 46","[101]テスト担当 1","001","001","002"],["999-00047","テスト設備 47","[101]テスト担当 1","001","001","002"],["999-00048","テスト設備 48","[102]テスト担当 2","001","001","002"],["999-00049","テスト設備 49","[108]テスト担当 8","001","001","002"],["999-00050","テスト設備 50","[102]テスト担当 2","001","001","002"],["999-00051","テスト設備 51","[101]テスト担当 1","001","001","002"],["999-00052","テスト設備 52","[109]テスト担当 9","001","001","002"],["999-00053","テスト設備 53","[108]テスト担当 8","001","001","002"],["999-00054","テスト設備 54","[102]テスト担当 2","001","001","002"],["999-00055","テスト設備 55","[109]テスト担当 9","001","001","002"],["999-00056","テスト設備 56","[114]テスト担当 14","004","001","002"],["999-00057","テスト設備 57","[115]テスト担当 15","004","001","002"],["999-00058","テスト設備 58","[103]テスト担当 3","001","001","002"],["999-00059","テスト設備 59","[116]テスト担当 16","005","001","002"],["999-00060","テスト設備 60","[117]テスト担当 17","006","001","002"],["999-00061","テスト設備 61","[110]テスト担当 10","003","001","002"],["999-00062","テスト設備 62","[118]テスト担当 18","005","001","002"],["999-00063","テスト設備 63","[119]テスト担当 19","007","001","002"],["999-00064","テスト設備 64","[110]テスト担当 10","003","001","002"],["999-00065","テスト設備 65","[110]テスト担当 10","003","001","002"],["999-00066","テスト設備 66","[120]テスト担当 20","004","008","002"],["999-00067","テスト設備 67","[121]テスト担当 21","004","008","002"],["999-00068","テスト設備 68","[120]テスト担当 20","004","008","002"],["999-00069","テスト設備 69","[007]テストG 六郎","004","008","002"],["999-00070","テスト設備 70","[122]テスト担当 22","007","008","002"],["999-00071","テスト設備 71","[123]テスト担当 23","007","008","002"],["999-00072","テスト設備 72","[124]テスト担当 24","004","008","002"],["999-00073","テスト設備 73","[114]テスト担当 14","004","008","002"],["999-00074","テスト設備 74","[120]テスト担当 20","004","008","002"],["999-00075","テスト設備 75","[120]テスト担当 20","004","008","002"],["999-00076","テスト設備 76","[121]テスト担当 21","004","008","002"],["999-00077","テスト設備 77","[108]テスト担当 8","007","008","002"],["999-00078","テスト設備 78","[125]テスト担当 25","007","008","002"],["999-00079","テスト設備 79","[120]テスト担当 20","004","008","002"],["999-00080","テスト設備 80","[123]テスト担当 23","007","008","002"],["999-00081","テスト設備 81","[108]テスト担当 8","007","008","002"]];
+const NAMES={"001":"テストA 花子","002":"テストB 一郎","003":"テストC 二郎","004":"テストD 三郎","005":"テストE 四郎","006":"テストF 五郎","007":"テストG 六郎","008":"テストH 七郎"};
+const ROLES=['責任者','係長','課長','事業部長'];
+class Component extends DCLogic {
+  constructor(p){
+    super(p);
+    this.state={who:'001',done:this.initial(),sel:{},dlg:null,message:''};
+  }
+  initial(){
+    const d={};
+    ROWS.forEach((r,i)=>{
+      const a={};
+      if(i%9!==8){
+        if(i%4===1||i%12===2) a[1]={at:'12/21 09:10',id:r[3]};
+        if(i%12===2) a[2]={at:'12/22 11:30',id:r[4]};
+      }
+      d[r[0]]=a;
+    });
+    return d;
+  }
+  info(r,i){
+    const submitted=i%9!==8;
+    const ng=i%11===3?1:0, miss=i%17===5?2:(i%13===4?1:0), open=(ng&&i%2===1)?1:0;
+    const ids=['',r[3],r[4],r[5]];
+    const a=this.state.done[r[0]]||{};
+    let next=-1;
+    for(let k=1;k<4;k++){ if(ids[k]&&!a[k]){next=k;break;} }
+    return {submitted,ng,miss,open,ids,a,next,mine:submitted&&next>0&&ids[next]===this.state.who};
+  }
+  renderVals(){
+    const s=this.state, set=(o)=>this.setState(o);
+    const person=(id)=>id?'['+id+'] '+NAMES[id]:'';
+    const list=ROWS.map((r,i)=>({r,i,x:this.info(r,i)})).filter((o)=>o.x.ids.indexOf(s.who)>=0);
+    const rank=(x)=>x.mine?0:(x.next<0?3:(x.submitted&&x.next<x.ids.indexOf(s.who)?1:2));
+    list.sort((p,q)=>rank(p.x)-rank(q.x)||p.i-q.i);
+    const mine=list.filter((o)=>o.x.mine);
+    const selected=mine.filter((o)=>s.sel[o.r[0]]);
+    const ask=(codes)=>{
+      const t=mine.filter((o)=>codes.indexOf(o.r[0])>=0);
+      if(!t.length){set({message:'承認する設備を選んでください'});return;}
+      const sum=(f)=>t.reduce((n,o)=>n+o.x[f],0);
+      set({message:'',dlg:{type:'approve',codes,title:t.length+'件を承認します',body:'未提出日数の合計：'+sum('miss')+'日\n不良の合計：'+sum('ng')+'件\n未対応の不良：'+sum('open')+'件\n承認日時と社員番号 ['+s.who+'] を承認リストに記録します。'}});
+    };
+    const approve=(codes)=>{
+      const n=new Date(), z=(v)=>String(v).padStart(2,'0');
+      const at=(n.getMonth()+1)+'/'+n.getDate()+' '+z(n.getHours())+':'+z(n.getMinutes());
+      const done={...s.done};
+      list.forEach((o)=>{
+        if(!o.x.mine||codes.indexOf(o.r[0])<0)return;
+        const a={...done[o.r[0]]};
+        let k=o.x.next;
+        while(k<4&&o.x.ids[k]===s.who){a[k]={at,id:s.who};k++;}
+        done[o.r[0]]=a;
+      });
+      set({done,sel:{},dlg:null,message:'✓ '+codes.length+'件を承認しました（'+at+' ／ ['+s.who+']）'});
+    };
+    const rows=list.map((o)=>{
+      const {r,x}=o, code=r[0], sel=!!s.sel[code];
+      const tag=x.mine?'あなたの順番':(x.next<0?'承認完了':(!x.submitted?'実施の入力待ち':ROLES[x.next]+'の承認待ち'));
+      const steps=ROLES.slice(1).map((role,j)=>{
+        const k=j+1;
+        const id=x.ids[k], a=x.a[k];
+        if(a) return {role,text:a.at,sub:'['+a.id+']',bg:'#dcfce7',bd:'#16a34a',fg:'#14532d'};
+        if(!id) return {role,text:'未登録',sub:'—',bg:'#f1f5f9',bd:'#cbd5e1',fg:'#475569'};
+        const now=x.submitted&&x.next===k;
+        return {role,text:NAMES[id].split(/[ 　]+/)[0],sub:now?'順番':'未',bg:now?'#fef3c7':'#ffffff',bd:now?'#d97706':'#cbd5e1',fg:'#374151'};
+      });
+      const stat=(label,n,unit)=>({label,value:n+unit,bg:n?'#fde8ea':'#f1f5f9',fg:n?'#b91c1c':'#334155'});
+      const stats=[stat('未提出日数',x.miss,'日'),stat('不良',x.ng,'件'),stat('未対応の不良',x.open,'件')];
+      const sum=x.submitted?'':'月末の実施が未入力';
+      const plan=['消耗部品の点検と清掃','給油と各部の増し締め','ホース・配線の劣化確認','フィルターの清掃'][o.i%4];
+      const act=!x.submitted?'未入力':(x.ng?'不具合の部品を交換（見本）':['清掃を実施。異常なし','給油・増し締めを実施','劣化なしを確認','フィルターを清掃'][o.i%4]+'（見本）');
+      return {plan:plan+'（見本）',planFg:'#111827',act,actFg:x.submitted?'#111827':'#92400e',s1:steps[0],s2:steps[1],s3:steps[2],m1:stats[0],m2:stats[1],m3:stats[2],code,name:r[1],owner:r[2].replace(']','] '),steps,stats,sum,sumFg:'#92400e',
+        mine:x.mine,sel,mark:sel?'✓':'',boxBg:sel?'#1e3a5f':'#ffffff',selLabel:r[1]+'を選択',
+        tag,tagBg:x.mine?'#b45309':(x.next<0?'#166534':'#e2e8f0'),tagFg:(x.mine||x.next<0)?'#ffffff':'#334155',
+        cardBg:x.mine?'#fffbeb':'#ffffff',bd:x.mine?'#d97706':'#e2e6ec',
+        toggle:()=>set({sel:{...s.sel,[code]:!sel},message:''}),
+        approve:()=>ask([code]),
+        open:()=>set({dlg:{type:'detail',title:r[1],body:code+'\n点検結果確認ページは後日作成します。'}})};
+    });
+    const roleIds={};
+    ROWS.forEach((r)=>{[[r[3],'係長'],[r[4],'課長'],[r[5],'事業部長']].forEach(([id,role])=>{if(id){roleIds[id]=roleIds[id]||[];if(roleIds[id].indexOf(role)<0)roleIds[id].push(role);}});});
+    const people=Object.keys(roleIds).map((id)=>({id,label:person(id)+'（'+roleIds[id].join('・')+'）'}));
+    const allSel=mine.length>0&&selected.length===mine.length;
+    const d=s.dlg;
+    return {who:s.who,people,setWho:(e)=>set({who:e.target.value,sel:{},message:''}),
+      rows,mineCount:mine.length,allCount:list.length,selCount:selected.length,message:s.message,
+      selectAllLabel:allSel?'選択を解除':'順番の分を全て選択',
+      selectAll:()=>{const sel={};if(!allSel)mine.forEach((o)=>{sel[o.r[0]]=true;});set({sel,message:''});},
+      selBtnBg:selected.length?'#1d4ed8':'#6b7280',allBtnBg:mine.length?'#1e3a5f':'#6b7280',
+      approveSel:()=>ask(selected.map((o)=>o.r[0])),
+      approveAll:()=>ask(mine.map((o)=>o.r[0])),
+      hasDialog:!!d,dlgTitle:d?d.title:'',dlgBody:d?d.body:'',canConfirm:!!d&&d.type==='approve',closeLabel:d&&d.type==='approve'?'やめる':'閉じる',
+      closeDlg:()=>set({dlg:null}),confirm:()=>approve(d.codes),
+      reset:()=>set({done:this.initial(),sel:{},message:''})};
+  }
+}
+
+const TPL="\n\n<div style=\"min-height:900px;background:#eef3fa;font-family:system-ui,sans-serif;color:#111827\">\n  <header style=\"background:linear-gradient(135deg,#0f2f5c,#1e4a86);color:#ffffff;padding:14px 24px\">\n    <div style=\"max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between\">\n      <div>\n        <div style=\"font-size:12px\">日常点検（試作）｜ 月度承認<\/div>\n        <h1 style=\"margin:2px 0 0;font-size:24px\">2026年12月度 <span style=\"font-size:14px;font-weight:400\">（11/21〜12/20）<\/span><\/h1>\n      <\/div>\n      <div style=\"display:flex;gap:8px;font-size:14px\">\n        <span style=\"background:#fbbf24;color:#111827;font-weight:700;border-radius:999px;padding:5px 14px\">あなたの順番 {{ mineCount }}件<\/span>\n        <span style=\"border:1px solid rgba(255,255,255,0.6);border-radius:999px;padding:4px 14px\">担当の全件 {{ allCount }}件<\/span>\n      <\/div>\n      <div style=\"min-width:280px\">\n        <label for=\"who\" style=\"display:block;font-size:12px\">承認者（試作用の切り替え。実際はログインした本人）<\/label>\n        <select id=\"who\" value=\"{{ who }}\" onChange=\"{{ setWho }}\" style=\"margin-top:3px;width:100%;min-height:36px;border-radius:8px;border:0;font-size:14px;padding:0 8px;background:#ffffff;color:#111827\">\n          <sc-for list=\"{{ people }}\" as=\"p\"><option value=\"{{ p.id }}\">{{ p.label }}<\/option><\/sc-for>\n        <\/select>\n      <\/div>\n    <\/div>\n  <\/header>\n  <main style=\"max-width:1440px;margin:0 auto;padding:12px 24px 24px\">\n    <div style=\"display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px\">\n      <button onClick=\"{{ selectAll }}\" style=\"min-height:40px;padding:0 16px;border-radius:10px;border:2px solid #1e3a5f;background:#ffffff;color:#1e3a5f;font-size:14px;font-weight:700;cursor:pointer\">{{ selectAllLabel }}<\/button>\n      <button onClick=\"{{ approveSel }}\" style=\"min-height:40px;padding:0 16px;border-radius:10px;border:0;background:{{ selBtnBg }};color:#ffffff;font-size:14px;font-weight:700;cursor:pointer\">選択を承認（{{ selCount }}）<\/button>\n      <div style=\"font-size:13px;color:#166534;font-weight:700\">{{ message }}<\/div>\n      <button onClick=\"{{ reset }}\" style=\"margin-left:auto;border:0;background:transparent;color:#475569;font-size:12px;text-decoration:underline;cursor:pointer\">（試作用）最初の状態に戻す<\/button>\n    <\/div>\n    <div style=\"overflow-x:auto;border:1px solid #cbd5e1;border-radius:12px;background:#ffffff\">\n      <table style=\"width:100%;min-width:1300px;border-collapse:separate;border-spacing:0\">\n        <thead><tr><th scope=\"col\" style=\"width:4%;padding:10px 6px;font-size:13px;text-align:center;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">選択<\/th><th scope=\"col\" style=\"width:9%;padding:10px 6px;font-size:13px;text-align:left;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">状態<\/th><th scope=\"col\" style=\"width:13%;padding:10px 6px;font-size:13px;text-align:left;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">設備<\/th><th scope=\"col\" style=\"width:9%;padding:10px 6px;font-size:13px;text-align:left;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">担当者<\/th><th scope=\"col\" style=\"width:10.5%;padding:10px 6px;font-size:13px;text-align:left;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">計画（月初め）<\/th><th scope=\"col\" style=\"width:10.5%;padding:10px 6px;font-size:13px;text-align:left;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">実施（月末）<\/th><th scope=\"col\" style=\"width:6%;padding:10px 6px;font-size:13px;text-align:center;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">未提出日数<\/th><th scope=\"col\" style=\"width:5%;padding:10px 6px;font-size:13px;text-align:center;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">不良<\/th><th scope=\"col\" style=\"width:6%;padding:10px 6px;font-size:13px;text-align:center;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">未対応の不良<\/th><th scope=\"col\" style=\"width:7%;padding:10px 6px;font-size:13px;text-align:center;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">係長<\/th><th scope=\"col\" style=\"width:7%;padding:10px 6px;font-size:13px;text-align:center;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">課長<\/th><th scope=\"col\" style=\"width:7%;padding:10px 6px;font-size:13px;text-align:center;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">事業部長<\/th><th scope=\"col\" style=\"width:6%;padding:10px 6px;font-size:13px;text-align:center;background:#1e3a5f;color:#ffffff;position:sticky;top:0\">操作<\/th><\/tr><\/thead>\n        <tbody>\n          <sc-for list=\"{{ rows }}\" as=\"r\">\n            <tr><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:center;vertical-align:middle\"><sc-if value=\"{{ r.mine }}\"><button onClick=\"{{ r.toggle }}\" aria-pressed=\"{{ r.sel }}\" aria-label=\"{{ r.selLabel }}\" style=\"width:32px;height:32px;border-radius:8px;border:2px solid #1e3a5f;background:{{ r.boxBg }};color:#ffffff;font-size:18px;font-weight:700;padding:0;cursor:pointer\">{{ r.mark }}<\/button><\/sc-if><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:left;vertical-align:middle\"><span style=\"display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:{{ r.tagBg }};color:{{ r.tagFg }}\">{{ r.tag }}<\/span><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:left;vertical-align:middle\"><div style=\"font-size:14px;font-weight:700\">{{ r.name }}<\/div><div style=\"font-size:12px;color:#4b5563\">{{ r.code }}<\/div><div style=\"font-size:12px;color:#92400e;font-weight:700\">{{ r.sum }}<\/div><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:left;vertical-align:middle\"><div style=\"font-size:13px\">{{ r.owner }}<\/div><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:left;vertical-align:middle\"><div style=\"font-size:13px;line-height:1.5;color:{{ r.planFg }}\">{{ r.plan }}<\/div><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:left;vertical-align:middle\"><div style=\"font-size:13px;line-height:1.5;color:{{ r.actFg }}\">{{ r.act }}<\/div><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:center;vertical-align:middle\"><div style=\"font-size:16px;font-weight:700;border-radius:8px;padding:4px 0;background:{{ r.m1.bg }};color:{{ r.m1.fg }}\">{{ r.m1.value }}<\/div><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:center;vertical-align:middle\"><div style=\"font-size:16px;font-weight:700;border-radius:8px;padding:4px 0;background:{{ r.m2.bg }};color:{{ r.m2.fg }}\">{{ r.m2.value }}<\/div><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:center;vertical-align:middle\"><div style=\"font-size:16px;font-weight:700;border-radius:8px;padding:4px 0;background:{{ r.m3.bg }};color:{{ r.m3.fg }}\">{{ r.m3.value }}<\/div><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:center;vertical-align:middle\"><div style=\"border-radius:8px;border:1px solid {{ r.s1.bd }};background:{{ r.s1.bg }};color:{{ r.s1.fg }};padding:3px 2px;font-size:12px;line-height:1.4\"><div style=\"font-weight:700\">{{ r.s1.text }}<\/div><div>{{ r.s1.sub }}<\/div><\/div><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:center;vertical-align:middle\"><div style=\"border-radius:8px;border:1px solid {{ r.s2.bd }};background:{{ r.s2.bg }};color:{{ r.s2.fg }};padding:3px 2px;font-size:12px;line-height:1.4\"><div style=\"font-weight:700\">{{ r.s2.text }}<\/div><div>{{ r.s2.sub }}<\/div><\/div><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:center;vertical-align:middle\"><div style=\"border-radius:8px;border:1px solid {{ r.s3.bd }};background:{{ r.s3.bg }};color:{{ r.s3.fg }};padding:3px 2px;font-size:12px;line-height:1.4\"><div style=\"font-weight:700\">{{ r.s3.text }}<\/div><div>{{ r.s3.sub }}<\/div><\/div><\/td><td style=\"padding:8px 6px;border-bottom:1px solid #e2e6ec;background:{{ r.cardBg }};text-align:center;vertical-align:middle\"><div style=\"display:flex;flex-direction:column;gap:4px\"><button onClick=\"{{ r.open }}\" style=\"min-height:32px;border-radius:8px;border:1px solid #64748b;background:#ffffff;color:#1f2937;font-size:12px;font-weight:700;cursor:pointer\">点検結果<\/button><sc-if value=\"{{ r.mine }}\"><button onClick=\"{{ r.approve }}\" style=\"min-height:32px;border-radius:8px;border:0;background:#1d4ed8;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer\">承認<\/button><\/sc-if><\/div><\/td><\/tr>\n          <\/sc-for>\n        <\/tbody>\n      <\/table>\n    <\/div>\n  <\/main>\n  <sc-if value=\"{{ hasDialog }}\">\n    <div style=\"position:fixed;inset:0;z-index:10;background:rgba(17,24,39,0.6);display:flex;align-items:center;justify-content:center;padding:16px\">\n      <div style=\"background:#ffffff;border-radius:16px;padding:16px;width:100%;max-width:340px\">\n        <h2 style=\"margin:0 0 8px;font-size:18px\">{{ dlgTitle }}<\/h2>\n        <div style=\"font-size:14px;line-height:1.7;white-space:pre-line\">{{ dlgBody }}<\/div>\n        <div style=\"display:flex;gap:8px;margin-top:14px\">\n          <button onClick=\"{{ closeDlg }}\" style=\"flex:1;min-height:48px;border-radius:10px;border:2px solid #4b5563;background:#ffffff;color:#111827;font-size:15px;font-weight:700\">{{ closeLabel }}<\/button>\n          <sc-if value=\"{{ canConfirm }}\">\n            <button onClick=\"{{ confirm }}\" style=\"flex:1;min-height:48px;border-radius:10px;border:0;background:#1d4ed8;color:#ffffff;font-size:15px;font-weight:700\">承認する<\/button>\n          <\/sc-if>\n        <\/div>\n      <\/div>\n    <\/div>\n  <\/sc-if>\n<\/div>\n";
+function parse(t){const re=/<sc-(for|if)([^>]*)>|<\/sc-(for|if)>/g;const root={c:[]};const st=[root];let last=0,m;
+  while((m=re.exec(t))){const top=st[st.length-1];if(m.index>last)top.c.push(t.slice(last,m.index));last=re.lastIndex;
+    if(m[1]){const a=m[2];const n={t:m[1],c:[],path:(a.match(/(?:list|value)="\{\{\s*([\w.]+)\s*\}\}"/)||[])[1],as:(a.match(/ as="(\w+)"/)||[])[1]};top.c.push(n);st.push(n);}else st.pop();}
+  root.c.push(t.slice(last));return root;}
+const TREE=parse(TPL);let H=[];
+const get=(o,p)=>p.split('.').reduce((v,k)=>v==null?v:v[k],o);
+const esc=(v)=>String(v==null?'':v).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function out(n,ctx){return n.c.map((x)=>{
+  if(typeof x==='string')return x.replace(/ on(Click|Change)="\{\{\s*([\w.]+)\s*\}\}"/g,(a,ev,p)=>' data-'+ev.toLowerCase()+'="'+(H.push(get(ctx,p))-1)+'"').replace(/\{\{\s*([\w.]+)\s*\}\}/g,(a,p)=>esc(get(ctx,p)));
+  if(x.t==='if')return get(ctx,x.path)?out(x,ctx):'';
+  return (get(ctx,x.path)||[]).map((it)=>out(x,Object.assign({},ctx,{[x.as]:it}))).join('');}).join('');}
+const app=new Component({});
+function render(){const el=document.getElementById('app'),box=el.querySelector('table'),x=box?box.parentNode.scrollLeft:0,y=window.scrollY;
+  H=[];const v=app.renderVals();el.innerHTML=out(TREE,v);
+  const sel=el.querySelector('select');if(sel)sel.value=v.who;
+  const nb=el.querySelector('table');if(nb)nb.parentNode.scrollLeft=x;window.scrollTo(0,y);}
+app.setState=function(o){Object.assign(this.state,o);render();};
+for(const ev of ['click','change'])document.addEventListener(ev,(e)=>{const t=e.target.closest('[data-'+ev+']');if(t)H[+t.dataset[ev]](e);});
+render();
+</script>
+</body>
+</html>

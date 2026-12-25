@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>注番読み取り</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#111;color:#fff;font:16px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+#cam{position:fixed;inset:0;overflow:hidden}
+video{width:100%;height:100%;object-fit:cover;display:block}
+#frame{position:absolute;left:6%;width:88%;top:36%;aspect-ratio:6/1;border:3px solid #ffd21f;border-radius:6px;box-shadow:0 0 0 200vmax rgba(0,0,0,.55)}
+#guide{position:absolute;z-index:1;left:0;right:0;bottom:calc(64% + 14px);text-align:center;padding:0 16px;font-weight:700;font-size:18px}
+#guide small{display:block;font-weight:400;font-size:14px}
+#bar{position:absolute;z-index:1;left:0;right:0;bottom:0;padding:16px 20px calc(24px + env(safe-area-inset-bottom));text-align:center}
+#status{min-height:24px;margin-bottom:12px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;min-height:56px;padding:0 20px;cursor:pointer;background:#3a3a3a;color:#fff}
+button.main{background:#ffd21f;color:#111}
+button:disabled{opacity:.45}
+.row{display:flex;gap:12px}.row .main{flex:1}
+#zoomrow{display:flex;align-items:center;gap:12px;margin-bottom:14px}#zoom{flex:1;height:32px}
+#res{position:fixed;inset:0;overflow:auto;background:#fff;color:#111;padding:24px 20px}
+#res>*{max-width:560px;margin-left:auto;margin-right:auto}
+#res h1{font-size:18px;margin-top:0;margin-bottom:8px}
+#shot{width:100%;display:block;border:1px solid #bbb;border-radius:6px;margin-bottom:20px}
+label{display:block;font-weight:700}
+#val{width:100%;font:700 26px/1.3 ui-monospace,Menlo,Consolas,monospace;padding:12px;border:2px solid #555;border-radius:8px;color:#111;background:#fff}
+#msg{margin-top:12px;margin-bottom:20px;padding:10px 12px;border-radius:8px;background:#eee}
+#msg.warn{background:#fff0c2}
+#res button:not(.main){background:#e4e4e4;color:#111}
+</style></head><body>
+<div id="cam">
+<video id="v" playsinline muted autoplay></video>
+<div id="guide">指定注番の文字だけを枠に入れる<small>罫線や左の「指定注番」は、なるべく枠の外へ</small></div>
+<div id="frame"></div>
+<div id="bar">
+<div id="status" role="status">準備中…</div>
+<div id="zoomrow" hidden><label for="zoom">ズーム</label><input id="zoom" type="range"></div>
+<div class="row"><button id="torch" hidden>ライト</button><button id="shoot" class="main" disabled>撮って読み取る</button></div>
+</div></div>
+<main id="res" hidden>
+<h1>撮った画像</h1><canvas id="shot"></canvas>
+<label for="val">読み取った指定注番(直せます)</label>
+<input id="val" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+<div id="msg" role="status"></div>
+<div class="row"><button id="again">撮り直す・次へ</button><button id="copy" class="main">コピー</button></div>
+</main>
+<script src="vendor/tesseract.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),v=$('v');
+// 見本の並び(英=A 数=0)。違っても読み取り結果は変えず、注意だけ出す
+const PATTERN=/^[A-Z]\d[A-Z]\d{4}-[A-Z]\d{2}[A-Z]$/;
+let track,worker,camOK=false,busy=false,torch=false;
+function ready(){if(camOK&&worker&&!busy){$('shoot').disabled=false;$('status').textContent='枠に合わせて撮ってください'}}
+async function startCam(){
+  camOK=false;$('shoot').disabled=true;
+  try{
+    if(!navigator.mediaDevices)throw{name:'none'};
+    if(track)track.stop();
+    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    v.srcObject=s;track=s.getVideoTracks()[0];await v.play();
+    const c=track.getCapabilities?track.getCapabilities():{};
+    torch=false;$('torch').hidden=!c.torch;
+    if(c.zoom&&c.zoom.max>c.zoom.min){const z=$('zoom');z.min=c.zoom.min;z.max=Math.min(c.zoom.max,5);z.step=c.zoom.step||.1;z.value=track.getSettings().zoom||1;$('zoomrow').hidden=false}
+    if(c.focusMode&&c.focusMode.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+    camOK=true;$('status').textContent='読み取り機能を準備中…(初回は少し時間がかかります)';ready();
+  }catch(e){$('status').textContent=e.name==='NotAllowedError'?'カメラが許可されていません。ブラウザの設定でカメラを許可し、開き直してください':'カメラを使えません。SafariかChromeで開き直してください'}
+}
+async function startOCR(){
+  try{
+    const u=p=>new URL(p,location.href).href;
+    const w=await Tesseract.createWorker('eng',1,{workerPath:u('vendor/worker.min.js'),corePath:u('vendor'),langPath:u('vendor'),workerBlobURL:false});
+    await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'});
+    worker=w;ready();
+  }catch(e){$('status').textContent='読み取り機能を読み込めませんでした。通信を確認して開き直してください'}
+}
+// 映像のうち、枠の中だけを切り出す
+function grab(){
+  const r=v.getBoundingClientRect(),f=$('frame').getBoundingClientRect(),k=Math.max(r.width/v.videoWidth,r.height/v.videoHeight);
+  const x=(f.left-r.left-(r.width-v.videoWidth*k)/2)/k,y=(f.top-r.top-(r.height-v.videoHeight*k)/2)/k;
+  const c=$('shot');c.width=1200;c.height=200;
+  const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';
+  g.drawImage(v,x,y,f.width/k,f.height/k,0,0,1200,200);return c;
+}
+// 影のムラを消して白黒にし、罫線や枠にかかった文字の切れ端を除く
+function clean(src){
+  const W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data,n=W*H,g=new Float32Array(n);
+  for(let i=0;i<n;i++)g[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];
+  const S=new Float64Array((W+1)*(H+1));
+  for(let y=0;y<H;y++){let q=0;for(let x=0;x<W;x++){q+=g[y*W+x];S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+q}}
+  const b=new Uint8Array(n),R=45;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const a=Math.max(0,x-R),e=Math.min(W,x+R+1),t=Math.max(0,y-R),o=Math.min(H,y+R+1);
+    const m=(S[o*(W+1)+e]-S[t*(W+1)+e]-S[o*(W+1)+a]+S[t*(W+1)+a])/((e-a)*(o-t));
+    if(g[y*W+x]<m*.8)b[y*W+x]=1;
+  }
+  const lab=new Uint8Array(n),st=new Int32Array(n);let bx0=W,by0=H,bx1=0,by1=0;const keep=[];
+  for(let i=0;i<n;i++){if(!b[i]||lab[i])continue;
+    let p=0,q=1,x0=W,x1=0,y0=H,y1=0;st[0]=i;lab[i]=1;
+    while(p<q){const j=st[p++],x=j%W,y=j/W|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+      for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const m=Y*W+X;if(b[m]&&!lab[m]){lab[m]=1;st[q++]=m}}}
+    if(q<40||x0===0||y0===0||x1===W-1||y1===H-1||x1-x0>W*.3)continue;
+    keep.push(st.slice(0,q));bx0=Math.min(bx0,x0);bx1=Math.max(bx1,x1);by0=Math.min(by0,y0);by1=Math.max(by1,y1);
+  }
+  if(!keep.length)return null;
+  const P=24,w=bx1-bx0+1+2*P,h=by1-by0+1+2*P,big=document.createElement('canvas');big.width=w;big.height=h;
+  const G=big.getContext('2d'),im=G.createImageData(w,h);im.data.fill(255);
+  for(const c of keep)for(const j of c){const o=(((j/W|0)-by0+P)*w+j%W-bx0+P)*4;im.data[o]=im.data[o+1]=im.data[o+2]=0}
+  G.putImageData(im,0,0);
+  // 文字の高さをOCRが得意な大きさにそろえる
+  const s=Math.min(1,48/(h-2*P)),out=document.createElement('canvas');out.width=Math.round(w*s)+20;out.height=Math.round(h*s)+20;
+  const O=out.getContext('2d');O.fillStyle='#fff';O.fillRect(0,0,out.width,out.height);O.imageSmoothingQuality='high';O.drawImage(big,10,10,w*s,h*s);return out;
+}
+function check(){
+  const t=$('val').value.trim(),m=$('msg'),ok=PATTERN.test(t);m.className=ok?'':'warn';
+  m.textContent=!t?'読み取れませんでした。枠に大きく、まっすぐ入れて撮り直してください。':ok?'画像と見比べて、合っているか確認してください。':'いつもの注番と文字の並びが違います。0とO、1とIなどを画像と見比べてください。';
+}
+$('shoot').onclick=async()=>{
+  if(busy)return;busy=true;$('shoot').disabled=true;$('status').textContent='読み取り中…';
+  try{
+    const c=clean(grab());let t='';
+    if(c)t=(await worker.recognize(c)).data.text.replace(/\s/g,'');
+    $('val').value=t;check();$('cam').hidden=true;$('res').hidden=false;scrollTo(0,0);busy=false;
+  }catch(e){busy=false;ready();$('status').textContent='読み取りに失敗しました。もう一度撮ってください'}
+};
+$('val').oninput=()=>{const e=$('val'),p=e.selectionStart;e.value=e.value.toUpperCase();e.setSelectionRange(p,p);check()};
+$('again').onclick=()=>{$('res').hidden=true;$('cam').hidden=false;$('copy').textContent='コピー';if(!track||track.readyState==='ended')startCam();else{v.play().catch(()=>{});ready()}};
+$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText($('val').value.trim());b.textContent='コピーしました'}catch(e){$('val').focus();$('val').select();b.textContent='長押しでコピーしてください'}setTimeout(()=>b.textContent='コピー',2000)};
+$('torch').onclick=()=>{torch=!torch;track.applyConstraints({advanced:[{torch}]}).catch(()=>{})};
+$('zoom').oninput=()=>track.applyConstraints({advanced:[{zoom:+$('zoom').value}]}).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&track&&!$('cam').hidden){if(track.readyState==='ended')startCam();else v.play().catch(()=>{})}});
+startCam();startOCR();
+</script></body></html>

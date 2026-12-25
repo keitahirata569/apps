@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>日常点検（試作）</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="日常点検">
+<meta name="theme-color" content="#0f2f5c">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#eef3fa;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#111827}
+button,input,textarea{font-family:inherit}
+#app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:#eef3fa;display:flex;flex-direction:column}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#0f2f5c,#1e4a86);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 11px;border-radius:0 0 20px 20px;box-shadow:0 4px 12px rgba(15,23,42,.3);overflow:hidden}
+.circ{position:absolute;right:-30px;top:-40px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.08)}
+.row{display:flex;align-items:center}
+main{padding:14px 12px 16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.card{background:#fff;border-radius:16px;padding:12px;border:1px solid #e2e6ec}
+.sec-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin-bottom:10px}
+.sec-title i{width:5px;height:18px;background:#0b5bd3;border-radius:3px;display:block}
+.states{display:flex;gap:8px}
+.st{flex:1;min-height:48px;border-radius:12px;border:2px solid #cbd5e1;font-size:13px;font-weight:700;background:#fff;color:#374151;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 4px}
+.st.on{background:#0b5bd3;border-color:#0b5bd3;color:#fff}
+.item{background:#fff;border-radius:16px;padding:12px;border:2px solid #e2e6ec}
+.item.opt{background:#f8fafc}
+.item.opt.empty{border-style:dashed;border-color:#94a3b8}
+.item.ok{border-color:#1d4ed8}.item.ng{border-color:#c62839}
+.num{flex:none;width:28px;height:28px;border-radius:50%;background:#0b5bd3;color:#fff;font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.opt .num{background:#64748b}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#1e3a5f;color:#fff}
+.opt .pill{background:#e2e8f0;color:#334155}
+.ttl{font-size:17px;font-weight:700;line-height:1.4}
+.rule{font-size:13px;color:#4b5563;margin-top:1px}
+.sub{font-size:12px;color:#475569;margin-top:3px;line-height:1.5}
+.chip{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:8px;background:#fef3c7;color:#92400e}
+.chip.done{background:#dcfce7;color:#166534}
+.btns{display:flex;gap:8px;align-items:center;margin-top:10px}
+.ico{flex:none;width:46px;height:46px;border-radius:50%;background:#eaf1fb;display:inline-flex;align-items:center;justify-content:center}
+.b{flex:1;min-height:54px;border-radius:14px;font-size:20px;font-weight:700}
+.bok{border:2px solid #1d4ed8;background:#eaf2ff;color:#1d4ed8}.bok.on{background:#1d4ed8;color:#fff}
+.bng{border:2px solid #c62839;background:#fde8ea;color:#b91c1c}.bng.on{background:#c62839;color:#fff}
+.note{font-size:13px;color:#b91c1c;margin-top:8px;line-height:1.5;white-space:pre-line}
+.wide{margin-top:10px;min-height:44px;width:100%;border-radius:10px;border:2px solid #64748b;background:#fff;color:#334155;font-size:14px;font-weight:700}
+.dash{min-height:44px;width:100%;border-radius:10px;border:2px dashed #4b5563;background:#fff;color:#111827;font-size:14px}
+textarea{width:100%;font-size:16px;padding:8px;border:2px solid #9ca3af;border-radius:8px}
+.bar{position:sticky;bottom:0;z-index:5;background:#fff;border-top:1px solid #cbd5e1;box-shadow:0 -4px 12px rgba(15,23,42,.1);padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center}
+.prog{height:6px;background:#d1d5db;border-radius:999px;margin:4px 0;overflow:hidden}
+.prog div{height:6px;background:#1d4ed8;border-radius:999px}
+.submit{flex:none;width:124px;min-height:56px;border:0;border-radius:28px;color:#fff;font-size:17px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#6b7280}
+.submit.ready{background:#1e3a5f}
+.ov{position:fixed;inset:0;background:rgba(17,24,39,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.pop{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:340px;max-height:92vh;overflow:auto;border:4px solid #b91c1c}
+.box{margin-top:8px;border:2px solid #b91c1c;border-radius:12px;padding:10px}
+.box.blue{border-color:#1e3a5f;margin-top:10px}
+.link{align-self:center;min-height:36px;border:0;background:transparent;color:#475569;font-size:12px;text-decoration:underline}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var ITEMS=[[1,'ビス・電極ターミナルに緩みはないか','ビス・電極ターミナルに緩みがない'],[2,'ガス供給ホースに亀裂・破損等ないか','ガス供給ホースに亀裂・破損等がない'],[3,'起動・停止スイッチ類の異常はないか','起動・停止スイッチ類の異常がない'],[4,'起動時、異音や異臭等はないか','起動時、異音や異臭等がない'],[5,'調整器の圧力計に異常はないか','調整器の圧力計に異常がない'],[6,'トーチに詰まりや汚れはないか','トーチに詰まりや汚れがない'],[8,'チップの摩耗や破損はないか','チップの摩耗や破損がない'],[7,'溶接機内のエアブロー実施','溶接機内のエアブロー実施をした','月1回']];
+var WHO='[000] テスト太郎', BOSS='課長 [001] テスト花子';
+var ICON={
+1:'<path d="M8 3h8v4H8zM10 7l2 14 2-14M10 11h4M10.5 15h3"/>',
+2:'<ellipse cx="12" cy="12" rx="9" ry="5"/><ellipse cx="12" cy="12" rx="5.5" ry="2.6"/>',
+3:'<path d="M12 3v8"/><path d="M6.5 6.5a8 8 0 1 0 11 0"/>',
+4:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+5:'<circle cx="12" cy="12" r="9"/><path d="M12 12l4-4M12 6v1M6 12h1M18 12h-1"/>',
+6:'<path d="M4 20l8-8M10 10l3-3 4 4-3 3zM17 7l3-3"/>',
+7:'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/>',
+8:'<path d="M9 3h6v6l-3 12-3-12z"/>'};
+function svg(p,sz,col){return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="'+col+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';}
+var S;
+function init(){S={use:'使用中',res:{},defects:{},photos:0,comment:'',popup:null,defectText:'',dPhoto:false,aPhoto:false,actOn:false,actText:'',popError:'',done:false,error:'',prior:false,reopen:false};}
+init();
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function counts(){
+  var req=ITEMS.filter(function(x){return !x[3];}).map(function(x){return x[0];});
+  var vals=ITEMS.map(function(x){return S.res[x[0]];});
+  var ok=vals.filter(function(v){return v==='○';}).length, ng=vals.filter(function(v){return v==='×';}).length;
+  var ans=req.filter(function(n){return S.res[n];}).length;
+  return {total:req.length,ok:ok,ng:ng,ans:ans,left:req.length-ans};
+}
+function header(){
+  return '<header><div class="circ"></div><div class="row" style="position:relative;gap:12px"><div style="flex:none">'+svg(ICON[6]+'<path d="M19 12v3M17.5 13.5h3"/>',40,'#fff')+'</div><div style="flex:1;min-width:0"><div style="font-size:12px">日常点検（試作）｜ 2026/12/22（火）</div><h1 style="margin:1px 0 3px;font-size:22px;line-height:1.2">半自動溶接機 1A</h1><div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px"><span>510-00001</span><span>機械No.1A</span><span>板金</span></div></div></div><div style="position:relative;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.3)"><span>担当者 '+WHO+'</span><span>最終検査 12/22 08:01</span></div></header>';
+}
+function card(it){
+  var no=it[0],freq=it[3],opt=!!freq,v=S.res[no],d=S.defects[no];
+  var cls='item'+(opt?' opt':'')+(v==='○'?' ok':(v==='×'?' ng':(opt?' empty':'')));
+  var hide=opt&&S.prior&&!v&&!S.reopen;
+  var h='<section class="'+cls+'"><div style="display:flex;align-items:flex-start;gap:10px"><span class="num">'+no+'</span><div style="flex:1;min-width:0"><div style="margin-bottom:3px"><span class="pill">'+(opt?'任意':'必須')+'</span></div><div class="ttl">'+esc(it[1])+'</div><div class="rule">○の状態：'+esc(it[2])+'（'+(freq||'毎日')+'）</div>';
+  if(opt){
+    var done=v||S.prior;
+    h+='<div class="sub">今日の必須ではありません。期間内にいつでも入力できます。</div><div class="chip'+(done?' done':'')+'">'+(v?'✓ 今月度（12/21〜1/20）実施済み（今日入力）':(S.prior?'✓ 今月度（12/21〜1/20）実施済み（12/21 '+WHO+'）':'今月度（12/21〜1/20）：未実施'))+'</div>';
+  }
+  h+='</div></div>';
+  if(!hide){
+    h+='<div class="btns"><span class="ico">'+svg(ICON[no],22,'#1e4a86')+'</span><button class="b bok'+(v==='○'?' on':'')+'" data-a="ok" data-n="'+no+'">○ 良</button><button class="b bng'+(v==='×'?' on':'')+'" data-a="ng" data-n="'+no+'">× 不良</button></div>';
+  } else {
+    h+='<button class="wide" data-a="reopen">もう一度入力する（新しい記録になります）</button>';
+  }
+  if(d)h+='<div class="note">'+esc('不具合内容：'+d.defect+'\n対応内容：'+(d.action?d.action:'未対応'))+'</div>';
+  return h+'</section>';
+}
+function popup(){
+  var it=ITEMS.filter(function(x){return x[0]===S.popup;})[0];
+  var h='<div class="ov"><div class="pop"><div style="font-size:20px;font-weight:700;color:#b91c1c;text-align:center">異常があります</div><div style="font-size:14px;margin:6px 0;text-align:center">'+it[0]+'. '+esc(it[1])+'</div><p style="font-size:16px;line-height:1.6;margin:8px 0;text-align:center">故障時連絡先の<strong>'+BOSS+'</strong>へ連絡してください。</p>';
+  h+='<section class="box"><div style="font-size:15px;font-weight:700;color:#b91c1c;margin-bottom:6px">【不具合】点検した人が入力</div><label for="d" style="display:block;font-size:14px;font-weight:700">不具合内容（必須）</label><textarea id="d" rows="3" placeholder="例：チップ先端が摩耗している">'+esc(S.defectText)+'</textarea><button class="dash" style="margin-top:6px" data-a="dphoto">'+(S.dPhoto?'✓ 不具合の写真 1／1枚（もう一度押すと外す・試作）':'不具合の写真を追加（1枚）')+'</button></section>';
+  h+='<section class="box blue"><div style="font-size:15px;font-weight:700;color:#1e3a5f;margin-bottom:2px">【対応】対応した人が入力（あとからでも可）</div><button data-a="act" aria-pressed="'+S.actOn+'" style="margin-top:8px;min-height:44px;width:100%;border-radius:10px;border:2px solid #1e3a5f;background:'+(S.actOn?'#1e3a5f':'#fff')+';color:'+(S.actOn?'#fff':'#1e3a5f')+';font-size:14px;font-weight:700">'+(S.actOn?'✓ その場で対応した（入力中）':'その場で対応した場合はここを押す')+'</button>';
+  if(S.actOn)h+='<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px"><label for="ac" style="font-size:14px;font-weight:700">対応内容</label><textarea id="ac" rows="2" placeholder="例：チップを交換した">'+esc(S.actText)+'</textarea><button class="dash" data-a="aphoto">'+(S.aPhoto?'✓ 対応の写真 1／1枚（もう一度押すと外す・試作）':'対応の写真を追加（1枚）')+'</button><div style="font-size:13px;color:#4b5563;line-height:1.6">対応日：2026/12/22（自動・点検日）<br>対応者：'+WHO+'（自動）</div></div>';
+  h+='</section><div style="font-size:13px;color:#b91c1c;min-height:18px;margin-top:6px">'+esc(S.popError)+'</div><div style="display:flex;gap:8px;margin-top:4px"><button data-a="cancel" style="flex:1;min-height:48px;border-radius:10px;border:2px solid #4b5563;background:#fff;color:#111827;font-size:15px;font-weight:700">×を取り消す</button><button data-a="save" style="flex:1;min-height:48px;border:0;border-radius:10px;background:#b91c1c;color:#fff;font-size:15px;font-weight:700">確認しました</button></div></div></div>';
+  return h;
+}
+function render(){
+  var c=counts(),inUse=S.use==='使用中',ready=!inUse||c.left===0,h=header();
+  if(S.done){
+    var keys=Object.keys(S.defects);
+    h+='<main style="padding:28px 16px"><h2 style="margin:0;font-size:22px;text-align:center">点検番号 82 で登録しました</h2><div style="font-size:14px;text-align:center;line-height:1.6;margin:8px 0">試作のため、実際には保存されません。<br>コメント・写真は点検番号 82 に紐づきます。</div>';
+    if(keys.length){h+='<section class="card"><div style="font-size:14px;font-weight:700;margin-bottom:8px">対応記録に登録された内容</div>';
+      keys.forEach(function(k){var d=S.defects[k],it=ITEMS.filter(function(x){return String(x[0])===k;})[0];
+        h+='<div style="border-top:1px solid #e5e7eb;padding:8px 0;font-size:14px;line-height:1.6"><div style="font-weight:700">'+k+'. '+esc(it[1])+'</div><div>不具合内容：'+esc(d.defect)+'</div><div>不具合の写真：'+(d.dPhoto?'あり（1枚・試作）':'なし')+'</div><div>対応日：'+(d.action?'2026/12/22':'（空欄＝未対応）')+'</div><div>対応内容：'+esc(d.action||'（あとで入力）')+'</div><div>対応の写真：'+(d.aPhoto?'あり（1枚・試作）':'なし')+'</div><div>対応者：'+(d.action?WHO:'（あとで入力）')+'</div></div>';});
+      h+='</section>';}
+    h+='<button class="wide" style="min-height:52px;border-color:#1e3a5f;color:#1e3a5f;font-size:16px;margin-top:16px" data-a="reset">もう一度入力する</button></main>';
+  } else {
+    h+='<main><section class="card"><div class="sec-title"><i></i>使用状態</div><div class="states">';
+    ['使用中','故障中','本日使用なし'].forEach(function(l){h+='<button class="st'+(S.use===l?' on':'')+'" aria-pressed="'+(S.use===l)+'" data-a="use" data-v="'+l+'">'+l+'</button>';});
+    h+='</div></section>';
+    if(inUse){h+='<div style="display:flex;flex-direction:column;gap:10px">';ITEMS.forEach(function(it){h+=card(it);});h+='<button class="link" data-a="prior">'+(S.prior?'（試作用）未実施の表示に戻す':'（試作用）すでに実施済みの表示を見る')+'</button></div>';}
+    else h+='<div style="background:#fef3c7;border-radius:14px;padding:12px;font-size:14px;line-height:1.6">全項目を「'+S.use+'」としてまとめて記録します。</div>';
+    h+='<section class="card" style="display:flex;flex-direction:column;gap:8px"><div style="font-size:14px;font-weight:700">点検コメント・写真</div><div style="font-size:12px;color:#4b5563;line-height:1.5">この点検全体に1つ。点検番号をキーに、別のシート「点検コメント・写真」へ記録されます。</div><label for="m" style="font-size:13px;font-weight:700">コメント</label><textarea id="m" rows="2">'+esc(S.comment)+'</textarea><button class="dash" style="min-height:48px;font-size:15px" data-a="photo">'+(S.photos===0?'写真を追加（2枚まで）':'写真 '+S.photos+'／2枚（試作）')+'</button></section></main>';
+    var pct=(inUse?Math.round(c.ans/c.total*100):100)+'%';
+    h+='<div class="bar"><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:700">点検状況</span><span style="font-size:13px;font-weight:700">'+(inUse?c.ans:c.total)+'／'+c.total+'</span></div><div class="prog"><div style="width:'+pct+'"></div></div><div style="display:flex;gap:10px;font-size:12px;color:#374151"><span>○ <strong style="color:#1d4ed8">'+c.ok+'</strong></span><span>× <strong style="color:#b91c1c">'+c.ng+'</strong></span><span>未入力 <strong>'+c.left+'</strong></span></div><div style="font-size:12px;color:#b91c1c;line-height:1.3">'+esc(S.error)+'</div></div><button class="submit'+(ready?' ready':'')+'" data-a="submit">'+svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>',20,'#fff')+'確認完了</button></div>';
+  }
+  if(S.popup!==null)h+=popup();
+  document.getElementById('app').innerHTML=h;
+}
+function save(){
+  var d=document.getElementById('d'),a=document.getElementById('ac'),m=document.getElementById('m');
+  if(d)S.defectText=d.value; if(a)S.actText=a.value; if(m)S.comment=m.value;
+}
+document.addEventListener('input',function(e){save();});
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-a]'); if(!t)return;
+  save();
+  var a=t.dataset.a,n=+t.dataset.n;
+  if(a==='use'){S.use=t.dataset.v;S.error='';S.popup=null;}
+  else if(a==='ok'){S.res[n]='○';delete S.defects[n];S.error='';}
+  else if(a==='ng'){var d=S.defects[n];S.popup=n;S.defectText=d?d.defect:'';S.dPhoto=!!(d&&d.dPhoto);S.aPhoto=!!(d&&d.aPhoto);S.actOn=!!(d&&d.action);S.actText=d?d.action:'';S.popError='';S.error='';}
+  else if(a==='reopen')S.reopen=true;
+  else if(a==='prior'){S.prior=!S.prior;S.reopen=false;}
+  else if(a==='dphoto')S.dPhoto=!S.dPhoto;
+  else if(a==='aphoto')S.aPhoto=!S.aPhoto;
+  else if(a==='act'){S.actOn=!S.actOn;S.popError='';}
+  else if(a==='cancel')S.popup=null;
+  else if(a==='save'){
+    var df=(S.defectText||'').trim();
+    if(!df)S.popError='不具合内容を入力してください';
+    else if(S.actOn&&!(S.actText||'').trim())S.popError='対応内容を入力してください';
+    else{var no=S.popup;S.res[no]='×';S.defects[no]={defect:df,dPhoto:S.dPhoto,aPhoto:S.actOn&&S.aPhoto,action:S.actOn?S.actText.trim():''};S.popup=null;S.popError='';}
+  }
+  else if(a==='photo')S.photos=S.photos>=2?0:S.photos+1;
+  else if(a==='submit'){var c=counts();if(S.use==='使用中'&&c.left>0)S.error='未入力の項目が '+c.left+' 件あります';else{S.done=true;S.error='';}}
+  else if(a==='reset')init();
+  render();
+});
+render();
+</script>
+</body>
+</html>
