@@ -51,27 +51,16 @@ const $=i=>document.getElementById(i),v=$('v');
 // 注番のルール: 1文字目=英字か2〜9 / 3文字目=英字 / 4文字目から「-」まで=数字 / 「-」以降=英数字か「-」
 // 「-」の前は、これまでの注番がどれも7文字なので7文字とみなす。違えば直さずに注意だけ出す
 const PATTERN=/^[A-Z2-9][A-Z0-9][A-Z]\d{4}-[A-Z0-9-]+$/;
-// 「-」以降にO(オー)が入るのはこの一覧だけ(_は空白)。一覧に無ければOは0とみなす
-const O_LIST='1-OP000 2-OP000 A-BOX ACSOP AIO8 AIO8-1 AIO8A ATRBOX B129BO B129BO1 B130BCO B130BCO1 B130CCO B130CO B-BOX BCBLOUT BOX BOX-1 BOX-2 BOXMISU1 BTRBOX BTRBOX1 BTRBOX-1 BTRBOX2 C191OP C191OP1 C191OP-1 CBOX C-BOX CBOX-1 COPBOX CTOSO DEOK11S DEOK21S1 DEOK25S FBOX GBOX GBOX-1 GBOXMISU1 HBOX HBOX-1 HSBOX HS-CON K-BOX KONPOU NOT_WT OA000 OB000 OC000 OD000 OE000 OF000 OG000 OH000 OP000 OP01 OP02 OP03 OP09 OP113-1 OP129 OP2 OP3 OP4 SIDEBOX SOB-1 SOB-1-01 SOB-2 SOB-31 SOB-SAKI ST-BOX1 ST-BOX2 ST-BOX3 ST-MORE STOP STOP1 STOP-1 STOP2 STOP3 STOP4 STSOB STSOB-1 STSOB-2 STSOB-3 ST-SOB31 STSOB-4 STSOB-5 STSOB-8 TU-OP'.split(' ').map(x=>x.replace('_',' '));
-const fO=x=>x.replace(/\s/g,'').replace(/[OQ]/g,'0'),fOI=x=>fO(x).replace(/I/g,'1');
-// 一覧から探す。A108のようにOもIも無い読みは、本当に数字かもしれないので直さない
-function fromList(x){return O_LIST.find(e=>fO(e)===fO(x))||(/[OI]/.test(x)||x.length>5&&!/^A108/.test(x)?O_LIST.find(e=>fOI(e)===fOI(x)):undefined)}
-
 const TO_L={0:'O',1:'I',2:'Z',5:'S',6:'G',8:'B'},TO_D={O:'0',Q:'0',D:'0',I:'1',L:'1',Z:'2',S:'5',G:'6',B:'8'};
 function fix(t){
   const a=[...t],notes=[],put=(i,c)=>{if(c&&c!==a[i]){notes.push(`${i+1}文字目「${a[i]}」→「${c}」`);a[i]=c}};
   if(/^[01]/.test(t))put(0,TO_L[a[0]]);
   if(t.indexOf('-')===7){if(/\d/.test(a[2]))put(2,TO_L[a[2]]);for(let i=3;i<7;i++)if(/[A-Z]/.test(a[i]))put(i,TO_D[a[i]])}
-  const h=t.indexOf('-');
-  let dup=false;
-  if(h>=0){
-    const old=t.slice(h+1),one=old.replace(/O0|0O/g,'0').replace(/I1|1I/g,'1'),e=fromList(old)||(one!==old?fromList(one):undefined),now=e||old.replace(/O/g,'0');
-    dup=!e&&one!==old;
-    if(now!==old){notes.push(`「-」以降「${old}」→「${now}」`);a.splice(h+1,a.length,...now)}
-  }
-  return{text:a.join(''),note:notes.length?'ルールに合わせて直しました：'+notes.join('、')+'。':'',dup};
+  // 「-」以降がちょうどSTOのときだけST0に直す
+  if(/^[^-]*-STO$/.test(t))put(t.length-1,'0');
+  return{text:a.join(''),note:notes.length?'ルールに合わせて直しました：'+notes.join('、')+'。':''};
 }
-let track,worker,camOK=false,busy=false,torch=false,cut=false;
+let track,worker,camOK=false,busy=false,torch=false;
 function ready(){if(camOK&&worker&&!busy){$('shoot').disabled=false;$('status').textContent='枠に合わせて撮ってください'}}
 async function startCam(){
   camOK=false;$('shoot').disabled=true;
@@ -115,18 +104,15 @@ function clean(src){
     const m=(S[o*(W+1)+e]-S[t*(W+1)+e]-S[o*(W+1)+a]+S[t*(W+1)+a])/((e-a)*(o-t));
     if(g[y*W+x]<m*.8)b[y*W+x]=1;
   }
-  const lab=new Uint8Array(n),st=new Int32Array(n);let bx0=W,by0=H,bx1=0,by1=0;const keep=[],edge=[];cut=false;
+  const lab=new Uint8Array(n),st=new Int32Array(n);let bx0=W,by0=H,bx1=0,by1=0;const keep=[];
   for(let i=0;i<n;i++){if(!b[i]||lab[i])continue;
     let p=0,q=1,x0=W,x1=0,y0=H,y1=0;st[0]=i;lab[i]=1;
     while(p<q){const j=st[p++],x=j%W,y=j/W|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
       for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const m=Y*W+X;if(b[m]&&!lab[m]){lab[m]=1;st[q++]=m}}}
-    if(q>=40&&(x0===0||x1===W-1)&&y0>0&&y1<H-1&&x1-x0<W*.3)edge.push([x0,x1,y0,y1]);
     if(q<40||x0===0||y0===0||x1===W-1||y1===H-1||x1-x0>W*.3)continue;
     keep.push(st.slice(0,q));bx0=Math.min(bx0,x0);bx1=Math.max(bx1,x1);by0=Math.min(by0,y0);by1=Math.max(by1,y1);
   }
   if(!keep.length)return null;
-  // 文字列のすぐ隣で枠の左右の端にかかった文字があれば、はみ出しとみなす
-  const th=by1-by0+1;cut=edge.some(([a,b,c,d])=>d-c>th*.4&&d>by0&&c<by1&&(a===0?bx0-b:a-bx1)<th*.6);
   const P=24,w=bx1-bx0+1+2*P,h=by1-by0+1+2*P,big=document.createElement('canvas');big.width=w;big.height=h;
   const G=big.getContext('2d'),im=G.createImageData(w,h);im.data.fill(255);
   for(const c of keep)for(const j of c){const o=(((j/W|0)-by0+P)*w+j%W-bx0+P)*4;im.data[o]=im.data[o+1]=im.data[o+2]=0}
@@ -135,10 +121,8 @@ function clean(src){
   const s=Math.min(1,48/(h-2*P)),out=document.createElement('canvas');out.width=Math.round(w*s)+20;out.height=Math.round(h*s)+20;
   const O=out.getContext('2d');O.fillStyle='#fff';O.fillRect(0,0,out.width,out.height);O.imageSmoothingQuality='high';O.drawImage(big,10,10,w*s,h*s);return out;
 }
-function check(note='',warn=''){
-  note=warn+note;
-  const t=$('val').value.trim(),m=$('msg'),tail=t.slice(8),known=O_LIST.includes(tail),ok=PATTERN.test(t.replace(/ /g,'')),amb=(t[1]+(known?'':tail)).match(/[OI]/);
-  if(/^A108(A|-1)?$/.test(tail))note+='「AIO8」(英字のアイ・オー)の可能性があります。';m.className=ok&&!amb&&!note.includes('可能性')&&!warn?'':'warn';
+function check(note=''){
+  const t=$('val').value.trim(),m=$('msg'),ok=PATTERN.test(t),amb=(t[1]+t.slice(8)).match(/[OI]/);m.className=ok&&!amb?'':'warn';
   m.textContent=!t?'読み取れませんでした。枠に大きく、まっすぐ入れて撮り直してください。':ok&&amb?note+`「${amb[0]}」(英字)が入っています。数字の${amb[0]==='O'?'0':'1'}ではないか、画像と見比べてください。`:ok?note+'画像と見比べて、合っているか確認してください。':note+'注番のルールと文字の並びが違います。抜けや、0とO・1とIなどの間違いがないか、画像と見比べてください。';
 }
 $('shoot').onclick=async()=>{
@@ -146,7 +130,7 @@ $('shoot').onclick=async()=>{
   try{
     const c=clean(grab());let t='';
     if(c)t=(await worker.recognize(c)).data.text.replace(/\s/g,'');
-    const f=fix(t);$('val').value=f.text;check(f.note,(cut?'文字が枠の左右からはみ出しています。少し離して撮り直してください。':'')+(f.dup?'1つの文字を2つに読んだ可能性があります。':''));$('cam').hidden=true;$('res').hidden=false;scrollTo(0,0);busy=false;
+    const f=fix(t);$('val').value=f.text;check(f.note);$('cam').hidden=true;$('res').hidden=false;scrollTo(0,0);busy=false;
   }catch(e){busy=false;ready();$('status').textContent='読み取りに失敗しました。もう一度撮ってください'}
 };
 $('val').oninput=()=>{const e=$('val'),p=e.selectionStart;e.value=e.value.toUpperCase();e.setSelectionRange(p,p);check()};
