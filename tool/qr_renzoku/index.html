@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🟡QRコードまとめて連続生成</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/qrcode_UTF8.js"></script>
+<style>
+/* layout: 1 column app, input card on top, large QR stage below */
+:root{
+  --bg:#eef1f7; --surface:#ffffff; --ink:#141a2e; --muted:#667089; --line:#dde2ee;
+  --accent:#3b5bff; --accent-ink:#ffffff; --accent-soft:#e6ebff;
+  --font-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d111d; --surface:#161c2e; --ink:#e9ecf6; --muted:#8c96b2; --line:#252d45;
+  --accent:#7d93ff; --accent-ink:#0d111d; --accent-soft:#222b52; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0d111d; --surface:#161c2e; --ink:#e9ecf6; --muted:#8c96b2; --line:#252d45;
+  --accent:#7d93ff; --accent-ink:#0d111d; --accent-soft:#222b52; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.6;min-height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{width:min(760px,100%);margin:0 auto;padding:32px 16px 48px;display:flex;flex-direction:column;gap:20px}
+header h1{margin:0;font-size:clamp(26px,5vw,34px);font-weight:900;letter-spacing:-.01em;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);font-size:15px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 1px 2px rgba(20,26,46,.04),0 12px 32px -16px rgba(20,26,46,.18)}
+.label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px}
+.label span:last-child{font-family:var(--font-mono);font-weight:500}
+textarea{width:100%;height:150px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:500 15px/1.6 var(--font-mono);padding:12px 14px;outline:none;transition:border-color .15s,box-shadow .15s}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+button{font:700 15px var(--font-body);border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:12px 20px;cursor:pointer;transition:transform .12s,background .15s,border-color .15s}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stage{display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 20px 20px}
+.top{width:100%;display:flex;align-items:center;gap:14px}
+.count{font:700 15px var(--font-mono);white-space:nowrap}
+.count b{font-size:22px}
+.bar{flex:1;height:6px;border-radius:99px;background:var(--accent-soft);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .25s}
+.tile{background:#fff;padding:18px;border-radius:20px;border:1px solid var(--line);box-shadow:0 16px 40px -20px rgba(59,91,255,.35);line-height:0}
+.tile img,.tile canvas{display:block;width:min(260px,64vw)!important;height:auto!important}
+.value{font-size:clamp(20px,4.5vw,28px);font-weight:900;word-break:break-all;text-align:center;max-width:100%;text-wrap:balance;min-height:1.6em}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px}
+.nav button{padding:14px}
+.hint{margin:0;font-size:12px;color:var(--muted);text-align:center}
+.empty{color:var(--muted);padding:40px 0;text-align:center;font-size:15px}
+kbd{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--bg)}
+</style>
+
+<main class="app">
+  <header>
+    <h1>QRコードまとめて生成</h1>
+    <p>1行に1件ずつ入力すると、QRコードを1枚ずつ順番に表示します。</p>
+  </header>
+
+  <section class="card" aria-label="入力">
+    <div class="label"><span>入力（1行1件）</span><span id="n">0 件</span></div>
+    <textarea id="input" spellcheck="false" placeholder="例）A-0001">サンプル A-0001
+サンプル A-0002
+サンプル A-0003</textarea>
+    <div class="row">
+      <button class="primary" id="go" type="button">QRコード生成</button>
+    </div>
+  </section>
+
+  <section class="card stage" aria-live="polite" aria-label="QRコード表示">
+    <div class="top">
+      <div class="count"><b id="cur">0</b> / <span id="tot">0</span></div>
+      <div class="bar"><i id="prog"></i></div>
+    </div>
+    <div class="tile" id="tile"><div id="qr"></div></div>
+    <div class="value" id="text"></div>
+    <div class="nav">
+      <button id="prev" type="button">← 戻る</button>
+      <button id="next" type="button" class="primary">次へ →</button>
+    </div>
+    <p class="hint">キーボードの <kbd>←</kbd> <kbd>→</kbd> でも切り替えできます</p>
+  </section>
+</main>
+
+<script>
+let items = [], current = 0, timer;
+const $ = id => document.getElementById(id);
+
+function parse(){
+  return $("input").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+}
+
+// QRコードを描く(誤り訂正レベルM・日本語はUTF-8)
+function draw(box, text){
+  const q = qrcode(0, "M");
+  try { q.addData(text); q.make(); }
+  catch (e) { const d = document.createElement("div"); d.style.cssText = "width:min(260px,64vw);line-height:1.6;color:#141a2e"; d.textContent = "文字数が多すぎて、QRコードにできません。短くしてください。"; box.append(d); return; }
+  const n = q.getModuleCount(), k = Math.max(3, Math.ceil(520 / n)), c = document.createElement("canvas"), g = c.getContext("2d");
+  c.width = c.height = n * k;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x * k, y * k, k, k);
+  box.append(c);
+}
+
+function show(){
+  const qr = $("qr");
+  qr.innerHTML = "";
+  $("n").textContent = items.length + " 件";
+  $("tot").textContent = items.length;
+  if (!items.length){
+    $("cur").textContent = 0;
+    $("prog").style.width = "0";
+    $("text").textContent = "";
+    $("tile").style.display = "none";
+    $("prev").disabled = $("next").disabled = true;
+    return;
+  }
+  $("tile").style.display = "";
+  $("cur").textContent = current + 1;
+  $("prog").style.width = ((current + 1) / items.length * 100) + "%";
+  $("text").textContent = items[current];
+  draw(qr, items[current]);
+  $("prev").disabled = current === 0;
+  $("next").disabled = current === items.length - 1;
+}
+
+function start(){ items = parse(); current = 0; show(); }
+function sync(){ items = parse(); current = Math.min(current, Math.max(items.length - 1, 0)); show(); }
+function next(){ if (current < items.length - 1){ current++; show(); } }
+function prev(){ if (current > 0){ current--; show(); } }
+
+$("go").addEventListener("click", start);
+$("next").addEventListener("click", next);
+$("prev").addEventListener("click", prev);
+$("input").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(sync, 250); });
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA") return;
+  if (e.key === "ArrowRight") next();
+  if (e.key === "ArrowLeft") prev();
+});
+start();
+</script>
+</body>
+</html>
