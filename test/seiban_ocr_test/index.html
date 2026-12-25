@@ -48,8 +48,10 @@ label{display:block;font-weight:700}
 <script src="vendor/tesseract.min.js"></script>
 <script>
 const $=i=>document.getElementById(i),v=$('v');
-// 見本の並び(英=A 数=0)。違っても読み取り結果は変えず、注意だけ出す
-const PATTERN=/^[A-Z]\d[A-Z]\d{4}-[A-Z]\d{2}[A-Z]$/;
+// これまでに見た注番の並び。違っても読み取り結果は変えず、注意だけ出す
+const PATTERN=/^[A-Z2-9]\d[A-Z]\d{4}-[A-Z][A-Z0-9]{2,3}$/;
+// 1文字目は英字か2〜9だけ。0と1は無いので、形の似たOとIに直す
+const fixFirst=t=>t.replace(/^[01]/,c=>c==='1'?'I':'O');
 let track,worker,camOK=false,busy=false,torch=false;
 function ready(){if(camOK&&worker&&!busy){$('shoot').disabled=false;$('status').textContent='枠に合わせて撮ってください'}}
 async function startCam(){
@@ -111,16 +113,16 @@ function clean(src){
   const s=Math.min(1,48/(h-2*P)),out=document.createElement('canvas');out.width=Math.round(w*s)+20;out.height=Math.round(h*s)+20;
   const O=out.getContext('2d');O.fillStyle='#fff';O.fillRect(0,0,out.width,out.height);O.imageSmoothingQuality='high';O.drawImage(big,10,10,w*s,h*s);return out;
 }
-function check(){
-  const t=$('val').value.trim(),m=$('msg'),ok=PATTERN.test(t);m.className=ok?'':'warn';
-  m.textContent=!t?'読み取れませんでした。枠に大きく、まっすぐ入れて撮り直してください。':ok?'画像と見比べて、合っているか確認してください。':'いつもの注番と文字の並びが違います。0とO、1とIなどを画像と見比べてください。';
+function check(note=''){
+  const t=$('val').value.trim(),m=$('msg'),ok=PATTERN.test(t),amb=t.slice(1).match(/[OI]/);m.className=ok&&!amb?'':'warn';
+  m.textContent=!t?'読み取れませんでした。枠に大きく、まっすぐ入れて撮り直してください。':ok&&amb?note+`「${amb[0]}」(英字)が入っています。数字の${amb[0]==='O'?'0':'1'}ではないか、画像と見比べてください。`:ok?note+'画像と見比べて、合っているか確認してください。':note+'いつもの注番と文字の並びが違います。0とO、1とIなどを画像と見比べてください。';
 }
 $('shoot').onclick=async()=>{
   if(busy)return;busy=true;$('shoot').disabled=true;$('status').textContent='読み取り中…';
   try{
     const c=clean(grab());let t='';
     if(c)t=(await worker.recognize(c)).data.text.replace(/\s/g,'');
-    $('val').value=t;check();$('cam').hidden=true;$('res').hidden=false;scrollTo(0,0);busy=false;
+    const f=fixFirst(t);$('val').value=f;check(f!==t?`1文字目の「${t[0]}」を「${f[0]}」に直しました。`:'');$('cam').hidden=true;$('res').hidden=false;scrollTo(0,0);busy=false;
   }catch(e){busy=false;ready();$('status').textContent='読み取りに失敗しました。もう一度撮ってください'}
 };
 $('val').oninput=()=>{const e=$('val'),p=e.selectionStart;e.value=e.value.toUpperCase();e.setSelectionRange(p,p);check()};
